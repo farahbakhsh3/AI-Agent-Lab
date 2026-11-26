@@ -1,0 +1,64 @@
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.core.config import APP_NAME, APP_VERSION
+from app.database.db import Base, engine
+from app.database import models
+from app.database.migrations import run_migrations
+from app.api.routes import router
+from app.api.memory_routes import router as memory_router
+
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    run_migrations()
+    yield
+
+
+app = FastAPI(
+    title=APP_NAME,
+    version=APP_VERSION,
+    lifespan=lifespan
+)
+
+app.mount(
+    "/static",
+    StaticFiles(directory=str(FRONTEND_DIR)),
+    name="static"
+)
+
+app.include_router(
+    router,
+    prefix="/api/v1",
+    tags=["AI Agent Lab"]
+)
+
+app.include_router(
+    memory_router,
+    prefix="/api/v1",
+    tags=["Memory"]
+)
+
+
+@app.get("/")
+def root():
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "database": "configured",
+        "api_enabled": False,
+        "local_llm_enabled": False
+    }

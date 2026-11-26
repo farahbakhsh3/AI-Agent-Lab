@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent Lab</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body><div class="app-container">
+<aside class="sidebar">
+ <div class="brand"><div class="brand-icon">AI</div><div><h2>Agent Lab</h2><small>Multi-Agent Workspace</small></div></div>
+ <nav>
+  <button class="nav-item active" data-section="dashboard">▦ داشبورد</button>
+  <button class="nav-item" data-section="tasks">☷ وظایف</button>
+  <button class="nav-item" data-section="agents">◈ ایجنت‌ها</button>
+  <button class="nav-item" data-section="memory">▤ حافظه</button>
+ </nav>
+ <div class="sidebar-footer"><span class="status-dot"></span>سیستم فعال است</div>
+</aside>
+<main class="main-content">
+<header class="topbar"><div><h1 id="page-title">داشبورد</h1><p>محیط مدیریت و اجرای ایجنت‌های هوشمند</p></div><div class="system-status"><span class="status-dot"></span>Online</div></header>
+
+<section id="dashboard-section" class="section">
+ <div class="stats-grid">
+  <div class="stat-card"><span>کل وظایف</span><strong id="total-tasks">0</strong></div>
+  <div class="stat-card"><span>وظایف تکمیل‌شده</span><strong id="completed-tasks">0</strong></div>
+  <div class="stat-card"><span>در انتظار پاسخ</span><strong id="waiting-tasks">0</strong></div>
+  <div class="stat-card"><span>ایجنت‌های فعال</span><strong id="total-agents">0</strong></div>
+ </div>
+ <div class="panel"><div class="panel-header"><h2>ایجاد وظیفه جدید</h2></div>
+ <form id="task-form">
+  <label for="task-title">عنوان وظیفه</label><input id="task-title" type="text" maxlength="200" required placeholder="مثلاً طراحی یک برنامه پایتون">
+  <label for="task-description">توضیحات</label><textarea id="task-description" rows="5" placeholder="شرح کامل وظیفه را وارد کنید..."></textarea>
+  <label for="agent-select">انتخاب ایجنت</label><select id="agent-select" required><option value="">در حال دریافت ایجنت‌ها...</option></select>
+  <button class="primary-button" type="submit">ایجاد وظیفه و تولید Prompt</button>
+ </form></div>
+ <div class="panel"><div class="panel-header"><h2>آخرین وظایف</h2><button class="secondary-button" id="refresh-dashboard" type="button">بروزرسانی</button></div><div id="recent-tasks" class="task-list">هنوز وظیفه‌ای ثبت نشده است.</div></div>
+</section>
+
+<section id="tasks-section" class="section hidden"><div class="panel"><div class="panel-header"><h2>مدیریت وظایف</h2><button class="secondary-button" id="refresh-tasks" type="button">بروزرسانی</button></div><div id="all-tasks" class="task-list"></div></div></section>
+<section id="agents-section" class="section hidden"><div class="panel"><div class="panel-header"><h2>ایجنت‌های ثبت‌شده</h2></div><div id="agents-list" class="agents-grid"></div></div></section>
+
+<section id="memory-section" class="section hidden">
+ <div class="stats-grid">
+  <div class="stat-card"><span>کل حافظه‌ها</span><strong id="memory-total">0</strong></div>
+  <div class="stat-card"><span>حافظه عمومی</span><strong id="memory-global-total">0</strong></div>
+  <div class="stat-card"><span>حافظه پروژه</span><strong id="memory-project-total">0</strong></div>
+  <div class="stat-card"><span>حافظه ایجنت</span><strong id="memory-agent-total">0</strong></div>
+ </div>
+ <div class="panel">
+  <div class="panel-header"><div><h2 id="memory-form-heading">افزودن حافظه جدید</h2><p class="panel-description">اطلاعاتی که در وظایف آینده می‌توانند به Agentها کمک کنند.</p></div><button class="secondary-button hidden" id="cancel-memory-edit" type="button">انصراف از ویرایش</button></div>
+  <form id="memory-form"><input type="hidden" id="memory-id">
+   <div class="form-grid">
+    <div><label for="memory-scope">نوع حافظه</label><select id="memory-scope" required><option value="global">عمومی (Global)</option><option value="project">اختصاصی پروژه (Project)</option><option value="agent">اختصاصی ایجنت (Agent)</option></select></div>
+    <div id="memory-agent-field" class="scope-field hidden"><label for="memory-agent-name">نام ایجنت</label><input id="memory-agent-name" maxlength="100" placeholder="مثلاً Planner"></div>
+    <div id="memory-project-field" class="scope-field hidden"><label for="memory-project-id">شناسه پروژه</label><input id="memory-project-id" type="number" min="1" step="1" placeholder="مثلاً 1"></div>
+   </div>
+   <label for="memory-title">عنوان</label><input id="memory-title" maxlength="200" required placeholder="عنوان کوتاه و قابل جست‌وجو">
+   <label for="memory-content">محتوا</label><textarea id="memory-content" rows="5" required placeholder="اطلاعاتی که باید در حافظه نگهداری شوند..."></textarea>
+   <label for="memory-tags">برچسب‌ها</label><input id="memory-tags" placeholder="مثلاً python, architecture, planning">
+   <div class="form-actions"><button class="primary-button" id="save-memory" type="submit">ثبت حافظه</button><button class="secondary-button" id="reset-memory-form" type="button">پاک کردن فرم</button></div>
+  </form>
+ </div>
+ <div class="panel">
+  <div class="panel-header"><div><h2>فهرست حافظه‌ها</h2><p class="panel-description">جست‌وجو و مدیریت حافظه‌های ذخیره‌شده</p></div><button class="secondary-button" id="refresh-memory" type="button">بروزرسانی</button></div>
+  <form id="memory-filter-form" class="memory-filters">
+   <div><label for="memory-filter-scope">نوع حافظه</label><select id="memory-filter-scope"><option value="">همه انواع</option><option value="global">Global</option><option value="project">Project</option><option value="agent">Agent</option></select></div>
+   <div><label for="memory-search">جست‌وجو</label><input id="memory-search" type="search" placeholder="عنوان، محتوا یا برچسب..."></div>
+   <div class="filter-actions"><button class="primary-button" type="submit">اعمال فیلتر</button><button class="secondary-button" id="clear-memory-filters" type="button">پاک کردن فیلتر</button></div>
+  </form>
+  <div id="memory-list" class="memory-list">در حال دریافت حافظه‌ها...</div>
+ </div>
+</section>
+
+<section id="execution-panel" class="panel hidden">
+ <div class="panel-header"><h2>اجرای وظیفه</h2><button class="secondary-button" id="close-execution" type="button">بستن</button></div>
+ <div id="execution-info"></div>
+ <label for="prompt-output">Prompt تولیدشده</label><textarea id="prompt-output" rows="12" readonly></textarea>
+ <button class="secondary-button" id="copy-prompt" type="button">کپی Prompt</button>
+ <label for="response-input">پاسخ ChatGPT</label><textarea id="response-input" rows="10" placeholder="پاسخ ChatGPT را اینجا وارد کنید..."></textarea>
+ <button class="primary-button" id="submit-response" type="button">ثبت پاسخ و تکمیل وظیفه</button>
+</section>
+<div id="notification" class="notification hidden" role="status"></div>
+</main></div><script src="/static/app.js"></script></body></html>
