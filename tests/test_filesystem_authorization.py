@@ -100,6 +100,56 @@ class TestFileSystemAuthorization(unittest.TestCase):
         with self.assertRaises(FilesystemPermissionError):
             self.service.read_file("main.py", agent_name="OtherAgent")
 
+
+    def test_read_permission_does_not_allow_file_creation(self) -> None:
+        self.permission_manager.grant(
+            "ReadOnly",
+            {FilesystemPermission.READ},
+        )
+
+        with self.assertRaises(FilesystemPermissionError):
+            self.service.create_file(
+                "blocked.py",
+                "content",
+                agent_name="ReadOnly",
+            )
+
+        self.assertFalse((self.workspace / "blocked.py").exists())
+
+    def test_create_permission_does_not_allow_file_updates(self) -> None:
+        self.permission_manager.grant(
+            "Creator",
+            {FilesystemPermission.CREATE},
+        )
+        original = self.existing_file.read_text(encoding="utf-8")
+
+        with self.assertRaises(FilesystemPermissionError):
+            self.service.write_file(
+                "main.py",
+                "changed",
+                self._hash(original),
+                agent_name="Creator",
+            )
+
+        self.assertEqual(
+            self.existing_file.read_text(encoding="utf-8"),
+            original,
+        )
+
+    def test_write_permission_does_not_allow_file_creation(self) -> None:
+        self.permission_manager.grant(
+            "Writer",
+            {FilesystemPermission.WRITE},
+        )
+
+        with self.assertRaises(FilesystemPermissionError):
+            self.service.create_directory(
+                "blocked_directory",
+                agent_name="Writer",
+            )
+
+        self.assertFalse((self.workspace / "blocked_directory").exists())
+
     def test_permission_check_precedes_path_validation(self) -> None:
         with self.assertRaises(FilesystemPermissionError):
             self.service.read_file("../outside.txt", agent_name="Unprivileged")
