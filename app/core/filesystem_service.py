@@ -11,6 +11,10 @@ from app.config.filesystem_config import (
     MAX_WRITE_SIZE,
     ALLOW_HIDDEN_FILES,
 )
+from app.core.filesystem_permissions import (
+    PermissionManager,
+    FilesystemPermission,
+)
 from app.core.path_validator import (
     PathValidator,
     PathValidationError,
@@ -31,12 +35,22 @@ class FileSystemService:
     def __init__(
         self,
         validator: PathValidator,
+        permission_manager: PermissionManager,
         max_read_size: int = MAX_READ_SIZE,
         max_write_size: int = MAX_WRITE_SIZE,
     ) -> None:
         self.validator = validator
+        self.permission_manager = permission_manager
         self.max_read_size = max_read_size
         self.max_write_size = max_write_size
+
+    def _require_permission(
+        self,
+        agent_name: str,
+        permission: str,
+    ) -> None:
+        """Require an explicit permission before accessing the workspace."""
+        self.permission_manager.require(agent_name, permission)
 
     @staticmethod
     def _is_hidden(path: Path) -> bool:
@@ -66,8 +80,11 @@ class FileSystemService:
     def list_directory(
         self,
         relative_path: str = "",
+        *,
+        agent_name: str,
     ) -> list[dict[str, Any]]:
         """List files and directories inside a workspace directory."""
+        self._require_permission(agent_name, FilesystemPermission.READ)
         try:
             directory = self.validator.resolve_path(
                 relative_path,
@@ -132,8 +149,15 @@ class FileSystemService:
                 f"Unable to list directory: {exc}"
             ) from exc
 
-    def read_file(self, relative_path: str) -> str:
+    def read_file(
+        self,
+        relative_path: str,
+        *,
+        agent_name: str,
+    ) -> str:
         """Read a UTF-8 text file inside the workspace."""
+        self._require_permission(agent_name, FilesystemPermission.READ)
+
         try:
             file_path = self.validator.resolve_path(
                 relative_path,
@@ -184,8 +208,11 @@ class FileSystemService:
     def get_info(
         self,
         relative_path: str = "",
+        *,
+        agent_name: str,
     ) -> dict[str, Any]:
         """Return basic information about a workspace item."""
+        self._require_permission(agent_name, FilesystemPermission.READ)
         try:
             item = self.validator.resolve_path(
                 relative_path,
@@ -231,6 +258,8 @@ class FileSystemService:
         self,
         relative_path: str,
         content: str,
+        *,
+        agent_name: str,
     ) -> dict[str, Any]:
         """
         Create a new UTF-8 text file.
@@ -238,6 +267,7 @@ class FileSystemService:
         Existing files are never overwritten.
         Parent directories must already exist.
         """
+        self._require_permission(agent_name, FilesystemPermission.CREATE)
         if not isinstance(content, str):
             raise FileSystemError("Content must be a string.")
 
@@ -292,6 +322,8 @@ class FileSystemService:
         relative_path: str,
         content: str,
         expected_sha256: str,
+        *,
+        agent_name: str,
     ) -> dict[str, Any]:
         """
         Update an existing UTF-8 text file.
@@ -299,6 +331,7 @@ class FileSystemService:
         The update is rejected if its current SHA-256 hash differs
         from the hash supplied by the caller.
         """
+        self._require_permission(agent_name, FilesystemPermission.WRITE)
         if not isinstance(content, str):
             raise FileSystemError("Content must be a string.")
 
@@ -423,6 +456,8 @@ class FileSystemService:
     def create_directory(
         self,
         relative_path: str,
+        *,
+        agent_name: str,
     ) -> dict[str, str]:
         """
         Create one directory.
@@ -430,6 +465,7 @@ class FileSystemService:
         Parent directories must already exist.
         Existing directories are not overwritten.
         """
+        self._require_permission(agent_name, FilesystemPermission.CREATE)
         try:
             directory = self.validator.resolve_path(relative_path)
 

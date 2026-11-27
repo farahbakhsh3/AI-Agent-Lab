@@ -5,6 +5,10 @@ import unittest
 from pathlib import Path
 
 from app.core.path_validator import PathValidator
+from app.core.filesystem_permissions import (
+    PermissionManager,
+    FilesystemPermission,
+)
 from app.core.filesystem_service import (
     FileSystemService,
     FileSystemError,
@@ -29,8 +33,12 @@ class TestFileSystemWrite(unittest.TestCase):
 
         validator = PathValidator(self.workspace)
 
+        permission_manager = PermissionManager()
+        permission_manager.grant("TestAgent", FilesystemPermission.ALL)
+
         self.service = FileSystemService(
             validator=validator,
+            permission_manager=permission_manager,
             max_read_size=1024,
             max_write_size=1024,
         )
@@ -48,7 +56,8 @@ class TestFileSystemWrite(unittest.TestCase):
         result = self.service.create_file(
             "new.py",
             "print('New')",
-        )
+            agent_name="TestAgent",
+            )
 
         self.assertEqual(result["status"], "created")
         self.assertTrue(
@@ -59,7 +68,8 @@ class TestFileSystemWrite(unittest.TestCase):
         result = self.service.create_file(
             "project/config.py",
             "DEBUG = True",
-        )
+            agent_name="TestAgent",
+            )
 
         self.assertEqual(result["status"], "created")
 
@@ -68,7 +78,8 @@ class TestFileSystemWrite(unittest.TestCase):
             self.service.create_file(
                 "main.py",
                 "New content",
-            )
+                agent_name="TestAgent",
+        )
 
         self.assertEqual(
             self.existing_file.read_text(encoding="utf-8"),
@@ -80,14 +91,16 @@ class TestFileSystemWrite(unittest.TestCase):
             self.service.create_file(
                 "../outside.py",
                 "content",
-            )
+                agent_name="TestAgent",
+        )
 
     def test_create_file_with_oversized_content(self) -> None:
         with self.assertRaises(FileSystemError):
             self.service.create_file(
                 "large.py",
                 "A" * 2048,
-            )
+                agent_name="TestAgent",
+        )
 
     def test_write_file(self) -> None:
         old_content = "print('Old')"
@@ -97,7 +110,8 @@ class TestFileSystemWrite(unittest.TestCase):
             "main.py",
             new_content,
             self.get_hash(old_content),
-        )
+            agent_name="TestAgent",
+            )
 
         self.assertEqual(result["status"], "updated")
         self.assertEqual(
@@ -111,7 +125,8 @@ class TestFileSystemWrite(unittest.TestCase):
                 "main.py",
                 "New content",
                 "0" * 64,
-            )
+                agent_name="TestAgent",
+        )
 
         self.assertEqual(
             self.existing_file.read_text(encoding="utf-8"),
@@ -124,7 +139,8 @@ class TestFileSystemWrite(unittest.TestCase):
                 "main.py",
                 "New content",
                 "",
-            )
+                agent_name="TestAgent",
+        )
 
     def test_write_missing_file(self) -> None:
         with self.assertRaises(FileSystemError):
@@ -132,7 +148,8 @@ class TestFileSystemWrite(unittest.TestCase):
                 "missing.py",
                 "New content",
                 "0" * 64,
-            )
+                agent_name="TestAgent",
+        )
 
     def test_write_oversized_content(self) -> None:
         with self.assertRaises(FileSystemError):
@@ -140,12 +157,14 @@ class TestFileSystemWrite(unittest.TestCase):
                 "main.py",
                 "A" * 2048,
                 self.get_hash("print('Old')"),
-            )
+                agent_name="TestAgent",
+        )
 
     def test_create_directory(self) -> None:
         result = self.service.create_directory(
-            "new_directory"
-        )
+            "new_directory",
+            agent_name="TestAgent",
+            )
 
         self.assertEqual(result["status"], "created")
         self.assertTrue(
@@ -154,18 +173,19 @@ class TestFileSystemWrite(unittest.TestCase):
 
     def test_create_nested_directory(self) -> None:
         result = self.service.create_directory(
-            "project/src"
-        )
+            "project/src",
+            agent_name="TestAgent",
+            )
 
         self.assertEqual(result["status"], "created")
 
     def test_create_existing_directory_is_rejected(self) -> None:
         with self.assertRaises(FileSystemError):
-            self.service.create_directory("project")
+            self.service.create_directory("project", agent_name="TestAgent")
 
     def test_create_directory_with_invalid_path(self) -> None:
         with self.assertRaises(FileSystemError):
-            self.service.create_directory("../outside")
+            self.service.create_directory("../outside", agent_name="TestAgent")
 
 
 if __name__ == "__main__":
