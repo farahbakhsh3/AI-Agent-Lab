@@ -56,7 +56,8 @@ class TestFileSystemWrite(unittest.TestCase):
         result = self.service.create_file(
             "new.py",
             "print('New')",
-        agent_name="TestAgent")
+            agent_name="TestAgent",
+        )
 
         self.assertEqual(result["status"], "created")
         self.assertTrue(
@@ -67,7 +68,8 @@ class TestFileSystemWrite(unittest.TestCase):
         result = self.service.create_file(
             "project/config.py",
             "DEBUG = True",
-        agent_name="TestAgent")
+            agent_name="TestAgent",
+        )
 
         self.assertEqual(result["status"], "created")
 
@@ -76,7 +78,8 @@ class TestFileSystemWrite(unittest.TestCase):
             self.service.create_file(
                 "main.py",
                 "New content",
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
         self.assertEqual(
             self.existing_file.read_text(encoding="utf-8"),
@@ -88,14 +91,16 @@ class TestFileSystemWrite(unittest.TestCase):
             self.service.create_file(
                 "../outside.py",
                 "content",
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
     def test_create_file_with_oversized_content(self) -> None:
         with self.assertRaises(FileSystemError):
             self.service.create_file(
                 "large.py",
                 "A" * 2048,
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
     def test_write_file(self) -> None:
         old_content = "print('Old')"
@@ -105,7 +110,8 @@ class TestFileSystemWrite(unittest.TestCase):
             "main.py",
             new_content,
             self.get_hash(old_content),
-        agent_name="TestAgent")
+            agent_name="TestAgent",
+        )
 
         self.assertEqual(result["status"], "updated")
         self.assertEqual(
@@ -119,7 +125,8 @@ class TestFileSystemWrite(unittest.TestCase):
                 "main.py",
                 "New content",
                 "0" * 64,
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
         self.assertEqual(
             self.existing_file.read_text(encoding="utf-8"),
@@ -132,7 +139,8 @@ class TestFileSystemWrite(unittest.TestCase):
                 "main.py",
                 "New content",
                 "",
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
     def test_write_missing_file(self) -> None:
         with self.assertRaises(FileSystemError):
@@ -140,7 +148,8 @@ class TestFileSystemWrite(unittest.TestCase):
                 "missing.py",
                 "New content",
                 "0" * 64,
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
     def test_write_oversized_content(self) -> None:
         with self.assertRaises(FileSystemError):
@@ -148,12 +157,14 @@ class TestFileSystemWrite(unittest.TestCase):
                 "main.py",
                 "A" * 2048,
                 self.get_hash("print('Old')"),
-            agent_name="TestAgent")
+                agent_name="TestAgent",
+        )
 
     def test_create_directory(self) -> None:
         result = self.service.create_directory(
-            "new_directory"
-        agent_name="TestAgent")
+            "new_directory",
+            agent_name="TestAgent",
+        )
 
         self.assertEqual(result["status"], "created")
         self.assertTrue(
@@ -162,8 +173,9 @@ class TestFileSystemWrite(unittest.TestCase):
 
     def test_create_nested_directory(self) -> None:
         result = self.service.create_directory(
-            "project/src"
-        agent_name="TestAgent")
+            "project/src",
+            agent_name="TestAgent",
+        )
 
         self.assertEqual(result["status"], "created")
 
