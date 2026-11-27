@@ -57,7 +57,7 @@ class TestFileSystemWrite(unittest.TestCase):
             "new.py",
             "print('New')",
             agent_name="TestAgent",
-        )
+            )
 
         self.assertEqual(result["status"], "created")
         self.assertTrue(
@@ -69,7 +69,7 @@ class TestFileSystemWrite(unittest.TestCase):
             "project/config.py",
             "DEBUG = True",
             agent_name="TestAgent",
-        )
+            )
 
         self.assertEqual(result["status"], "created")
 
@@ -111,7 +111,7 @@ class TestFileSystemWrite(unittest.TestCase):
             new_content,
             self.get_hash(old_content),
             agent_name="TestAgent",
-        )
+            )
 
         self.assertEqual(result["status"], "updated")
         self.assertEqual(
@@ -164,7 +164,7 @@ class TestFileSystemWrite(unittest.TestCase):
         result = self.service.create_directory(
             "new_directory",
             agent_name="TestAgent",
-        )
+            )
 
         self.assertEqual(result["status"], "created")
         self.assertTrue(
@@ -175,7 +175,7 @@ class TestFileSystemWrite(unittest.TestCase):
         result = self.service.create_directory(
             "project/src",
             agent_name="TestAgent",
-        )
+            )
 
         self.assertEqual(result["status"], "created")
 
