@@ -3,6 +3,8 @@ import os
 import stat
 from pathlib import Path, PureWindowsPath
 
+from app.config.filesystem_config import ALLOW_HIDDEN_FILES
+
 
 class PathValidationError(ValueError):
     """Raised when a requested path violates filesystem security rules."""
@@ -71,6 +73,20 @@ class PathValidator:
             raise PathValidationError(
                 f"Reparse points are not allowed: {path}"
             )
+
+    @staticmethod
+    def is_hidden(path: Path) -> bool:
+        """Return whether a path is hidden by name or Windows attributes."""
+        if path.name.startswith("."):
+            return True
+
+        try:
+            file_attributes = getattr(path.lstat(), "st_file_attributes", 0)
+        except OSError:
+            return False
+
+        hidden_attribute = getattr(stat, "FILE_ATTRIBUTE_HIDDEN", 0x2)
+        return bool(file_attributes & hidden_attribute)
 
     @classmethod
     def _validate_component(cls, component: str) -> None:
@@ -152,6 +168,11 @@ class PathValidator:
         for component in components:
             self._validate_component(component)
 
+            if not ALLOW_HIDDEN_FILES and component.startswith("."):
+                raise PathValidationError(
+                    "Hidden files and directories are not accessible."
+                )
+
         candidate = self.workspace_root.joinpath(*components)
 
         try:
@@ -182,6 +203,11 @@ class PathValidator:
             current = current / component
 
             if current.exists() or current.is_symlink():
+                if not ALLOW_HIDDEN_FILES and self.is_hidden(current):
+                    raise PathValidationError(
+                        "Hidden files and directories are not accessible."
+                    )
+
                 self._reject_reparse_point(current)
 
                 is_last = index == len(components) - 1
