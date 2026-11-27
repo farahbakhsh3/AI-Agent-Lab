@@ -1,6 +1,8 @@
 
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 from app.core.path_validator import (
@@ -122,6 +124,41 @@ class TestPathValidator(unittest.TestCase):
     def test_non_string_path_is_rejected(self) -> None:
         with self.assertRaises(PathValidationError):
             self.validator.resolve_path(None)
+
+    def test_hidden_path_components_are_rejected(self) -> None:
+        hidden_paths = [
+            ".secret",
+            "project/.config",
+            "project/.config/settings.json",
+        ]
+
+        for path in hidden_paths:
+            with self.subTest(path=path):
+                with self.assertRaises(PathValidationError):
+                    self.validator.resolve_path(path)
+
+    def test_existing_hidden_file_is_rejected(self) -> None:
+        hidden_file = self.workspace / ".secret"
+        hidden_file.write_text("secret", encoding="utf-8")
+
+        with self.assertRaises(PathValidationError):
+            self.validator.resolve_path(".secret", must_exist=True)
+
+    def test_windows_hidden_attribute_is_detected(self) -> None:
+        fake_stat = SimpleNamespace(st_file_attributes=0x2)
+
+        with patch.object(Path, "lstat", return_value=fake_stat):
+            self.assertTrue(
+                PathValidator.is_hidden(Path("ordinary-name.txt"))
+            )
+
+    def test_non_hidden_windows_attribute_is_not_detected(self) -> None:
+        fake_stat = SimpleNamespace(st_file_attributes=0)
+
+        with patch.object(Path, "lstat", return_value=fake_stat):
+            self.assertFalse(
+                PathValidator.is_hidden(Path("ordinary-name.txt"))
+            )
 
     def test_symbolic_link_is_rejected(self) -> None:
         external_dir = Path(self.temp_dir.name) / "external"
