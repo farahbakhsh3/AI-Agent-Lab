@@ -578,7 +578,7 @@ class FileSystemService:
                 return heapq.nsmallest(
                     remaining,
                     valid_candidates(),
-                    key=lambda item: item["name"].casefold(),
+                    key=lambda item: (item["name"].casefold(), item["name"]),
                 )
 
             def build_node(
