@@ -601,7 +601,7 @@ class FileSystemService:
                 }
 
                 if depth >= MAX_TREE_DEPTH:
-                    if next(visible_entries(directory), None) is not None:
+                    if next(iter(visible_entries(directory)), None) is not None:
                         node["children_truncated"] = True
                         globally_truncated = True
                     return node
