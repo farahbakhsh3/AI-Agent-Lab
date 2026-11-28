@@ -115,6 +115,33 @@ class TestDirectoryTree(unittest.TestCase):
         self.assertTrue(result["truncated"])
         self.assertEqual(result["max_entries"], 2)
 
+    def test_entry_limit_is_global_across_nested_directories(self) -> None:
+        first = self.workspace / "a"
+        first.mkdir()
+        (first / "one.txt").write_text("1", encoding="utf-8")
+        (first / "two.txt").write_text("2", encoding="utf-8")
+        (self.workspace / "z.txt").write_text("z", encoding="utf-8")
+
+        with patch("app.core.filesystem_service.MAX_TREE_ENTRIES", 2):
+            result = self.service.get_directory_tree(
+                agent_name="TreeReader"
+            )
+
+        self.assertEqual(result["entry_count"], 2)
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["tree"]["children"][0]["name"], "a")
+        self.assertEqual(
+            [item["name"] for item in result["tree"]["children"][0]["children"]],
+            ["one.txt"],
+        )
+
+    def test_invalid_root_path_is_rejected(self) -> None:
+        with self.assertRaises(FileSystemError):
+            self.service.get_directory_tree(
+                "../outside",
+                agent_name="TreeReader",
+            )
+
     def test_hidden_entries_are_excluded(self) -> None:
         (self.workspace / ".secret").write_text(
             "secret",
