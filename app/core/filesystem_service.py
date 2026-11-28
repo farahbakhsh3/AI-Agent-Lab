@@ -532,50 +532,54 @@ class FileSystemService:
             globally_truncated = False
 
             def visible_entries(directory: Path):
-                # Keep memory bounded while selecting a deterministic,
-                # alphabetical prefix of the directory entries.
+                # Validate and filter before selecting a bounded,
+                # deterministic alphabetical prefix.
+                def valid_candidates():
+                    for item in directory.iterdir():
+                        if (
+                            not ALLOW_HIDDEN_FILES
+                            and PathValidator.is_hidden(item)
+                        ):
+                            continue
+
+                        item_relative_path = item.relative_to(
+                            self.validator.workspace_root
+                        ).as_posix()
+
+                        try:
+                            validated = self.validator.resolve_path(
+                                item_relative_path,
+                                must_exist=True,
+                            )
+                            item_stat = validated.stat()
+                        except (OSError, PathValidationError):
+                            continue
+
+                        if stat.S_ISDIR(item_stat.st_mode):
+                            item_type = "directory"
+                        elif stat.S_ISREG(item_stat.st_mode):
+                            item_type = "file"
+                        else:
+                            continue
+
+                        yield {
+                            "name": item.name,
+                            "path": item_relative_path,
+                            "type": item_type,
+                            "size": (
+                                item_stat.st_size
+                                if item_type == "file"
+                                else None
+                            ),
+                            "_absolute_path": validated,
+                        }
+
                 remaining = max(1, MAX_TREE_ENTRIES - entry_count + 1)
-                candidates = heapq.nsmallest(
+                return heapq.nsmallest(
                     remaining,
-                    directory.iterdir(),
-                    key=lambda item: item.name.casefold(),
+                    valid_candidates(),
+                    key=lambda item: item["name"].casefold(),
                 )
-
-                for item in candidates:
-                    if not ALLOW_HIDDEN_FILES and PathValidator.is_hidden(item):
-                        continue
-
-                    item_relative_path = item.relative_to(
-                        self.validator.workspace_root
-                    ).as_posix()
-
-                    try:
-                        validated = self.validator.resolve_path(
-                            item_relative_path,
-                            must_exist=True,
-                        )
-                        item_stat = validated.stat()
-                    except (OSError, PathValidationError):
-                        continue
-
-                    if stat.S_ISDIR(item_stat.st_mode):
-                        item_type = "directory"
-                    elif stat.S_ISREG(item_stat.st_mode):
-                        item_type = "file"
-                    else:
-                        continue
-
-                    yield {
-                        "name": item.name,
-                        "path": item_relative_path,
-                        "type": item_type,
-                        "size": (
-                            item_stat.st_size
-                            if item_type == "file"
-                            else None
-                        ),
-                        "_absolute_path": validated,
-                    }
 
             def build_node(
                 directory: Path,
