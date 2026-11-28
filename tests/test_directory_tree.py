@@ -88,13 +88,15 @@ class TestDirectoryTree(unittest.TestCase):
     def test_empty_directory_at_depth_limit_is_not_marked_truncated(self) -> None:
         (self.workspace / "empty").mkdir()
 
-        with patch("app.core.filesystem_service.MAX_TREE_DEPTH", 0):
+        with patch("app.core.filesystem_service.MAX_TREE_DEPTH", 1):
             result = self.service.get_directory_tree(
                 agent_name="TreeReader"
             )
 
-        self.assertFalse(result["tree"]["children"])
-        self.assertFalse(result["tree"]["children_truncated"])
+        empty_node = result["tree"]["children"][0]
+        self.assertEqual(empty_node["name"], "empty")
+        self.assertFalse(empty_node["children"])
+        self.assertFalse(empty_node["children_truncated"])
         self.assertFalse(result["truncated"])
 
     def test_global_entry_limit_is_enforced(self) -> None:
