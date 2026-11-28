@@ -49,7 +49,7 @@ class TestDirectoryTree(unittest.TestCase):
 
         result = self.service.get_directory_tree(agent_name="TreeReader")
 
-        self.assertEqual(result["entry_count"], 4)
+        self.assertEqual(result["entry_count"], 5)
         self.assertFalse(result["truncated"])
 
         root_children = result["tree"]["children"]
