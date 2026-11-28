@@ -1,5 +1,6 @@
 
 import hashlib
+import heapq
 import os
 import stat
 import tempfile
@@ -10,6 +11,8 @@ from app.config.filesystem_config import (
     MAX_READ_SIZE,
     MAX_WRITE_SIZE,
     ALLOW_HIDDEN_FILES,
+    MAX_TREE_DEPTH,
+    MAX_TREE_ENTRIES,
 )
 from app.core.filesystem_permissions import (
     PermissionManager,
@@ -494,4 +497,146 @@ class FileSystemService:
         except OSError as exc:
             raise FileSystemError(
                 f"Unable to create directory: {exc}"
+            ) from exc
+
+
+    def get_directory_tree(
+        self,
+        relative_path: str = "",
+        *,
+        agent_name: str,
+    ) -> dict[str, Any]:
+        """
+        Return a bounded recursive view of a workspace directory.
+
+        Depth zero is the requested root. Directories at the maximum
+        depth are included, but their contents are not expanded.
+        The entry limit applies globally to all descendants, excluding
+        the requested root itself.
+        """
+        self._require_permission(agent_name, FilesystemPermission.READ)
+
+        try:
+            root = self.validator.resolve_path(
+                relative_path,
+                allow_root=True,
+                must_exist=True,
+            )
+
+            if not root.is_dir():
+                raise FileSystemError(
+                    "Requested path is not a directory."
+                )
+
+            entry_count = 0
+            globally_truncated = False
+
+            def visible_entries(directory: Path):
+                # Validate and filter before selecting a bounded,
+                # deterministic alphabetical prefix.
+                def valid_candidates():
+                    for item in directory.iterdir():
+                        if (
+                            not ALLOW_HIDDEN_FILES
+                            and PathValidator.is_hidden(item)
+                        ):
+                            continue
+
+                        item_relative_path = item.relative_to(
+                            self.validator.workspace_root
+                        ).as_posix()
+
+                        try:
+                            validated = self.validator.resolve_path(
+                                item_relative_path,
+                                must_exist=True,
+                            )
+                            item_stat = validated.stat()
+                        except (OSError, PathValidationError):
+                            continue
+
+                        if stat.S_ISDIR(item_stat.st_mode):
+                            item_type = "directory"
+                        elif stat.S_ISREG(item_stat.st_mode):
+                            item_type = "file"
+                        else:
+                            continue
+
+                        yield {
+                            "name": item.name,
+                            "path": item_relative_path,
+                            "type": item_type,
+                            "size": (
+                                item_stat.st_size
+                                if item_type == "file"
+                                else None
+                            ),
+                            "_absolute_path": validated,
+                        }
+
+                remaining = max(1, MAX_TREE_ENTRIES - entry_count + 1)
+                return heapq.nsmallest(
+                    remaining,
+                    valid_candidates(),
+                    key=lambda item: (item["name"].casefold(), item["name"]),
+                )
+
+            def build_node(
+                directory: Path,
+                node_path: str,
+                depth: int,
+            ) -> dict[str, Any]:
+                nonlocal entry_count, globally_truncated
+
+                node = {
+                    "name": (
+                        directory.name
+                        if node_path
+                        else self.validator.workspace_root.name
+                    ),
+                    "path": node_path,
+                    "type": "directory",
+                    "children": [],
+                    "children_truncated": False,
+                }
+
+                if depth >= MAX_TREE_DEPTH:
+                    if next(iter(visible_entries(directory)), None) is not None:
+                        node["children_truncated"] = True
+                        globally_truncated = True
+                    return node
+
+                for entry in visible_entries(directory):
+                    if entry_count >= MAX_TREE_ENTRIES:
+                        node["children_truncated"] = True
+                        globally_truncated = True
+                        break
+
+                    entry_count += 1
+                    absolute_path = entry.pop("_absolute_path")
+
+                    if entry["type"] == "directory":
+                        child = build_node(
+                            absolute_path,
+                            entry["path"],
+                            depth + 1,
+                        )
+                        node["children"].append(child)
+                    else:
+                        node["children"].append(entry)
+
+                return node
+
+            tree = build_node(root, relative_path, 0)
+            return {
+                "tree": tree,
+                "entry_count": entry_count,
+                "max_depth": MAX_TREE_DEPTH,
+                "max_entries": MAX_TREE_ENTRIES,
+                "truncated": globally_truncated,
+            }
+
+        except (OSError, PathValidationError) as exc:
+            raise FileSystemError(
+                f"Unable to build directory tree: {exc}"
             ) from exc
