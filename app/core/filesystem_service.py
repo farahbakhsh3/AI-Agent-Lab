@@ -54,7 +54,7 @@ class FileSystemService:
 
     @staticmethod
     def _is_hidden(path: Path) -> bool:
-        return path.name.startswith(".")
+        return PathValidator.is_hidden(path)
 
     @staticmethod
     def _calculate_hash(content: bytes) -> str:

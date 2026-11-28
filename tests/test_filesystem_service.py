@@ -120,6 +120,13 @@ class TestFileSystemService(unittest.TestCase):
         with self.assertRaises(FileSystemError):
             self.service.list_directory("../outside", agent_name="TestAgent")
 
+    def test_hidden_files_cannot_be_read_directly(self) -> None:
+        hidden_file = self.workspace / ".secret"
+        hidden_file.write_text("secret", encoding="utf-8")
+
+        with self.assertRaises(FileSystemError):
+            self.service.read_file(".secret", agent_name="TestAgent")
+
     def test_hidden_files_are_not_listed(self) -> None:
         hidden_file = self.workspace / ".secret"
         hidden_file.write_text("secret", encoding="utf-8")
