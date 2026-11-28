@@ -625,10 +625,6 @@ class FileSystemService:
                     else:
                         node["children"].append(entry)
 
-                    if globally_truncated and entry_count >= MAX_TREE_ENTRIES:
-                        node["children_truncated"] = True
-                        break
-
                 return node
 
             tree = build_node(root, relative_path, 0)
