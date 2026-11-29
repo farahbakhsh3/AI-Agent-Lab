@@ -165,6 +165,19 @@ async function createArtifact(e){
   await loadCodeArtifacts();await previewArtifact(item.id);
  }catch(err){notify(err.message);}finally{button.disabled=false;}
 }
+
+async function importTaskArtifacts(){
+ const taskId=Number($("artifact-task-id").value);
+ if(!Number.isInteger(taskId)||taskId<=0)return notify("شناسه وظیفه معتبر نیست.");
+ const button=$("import-task-artifacts");button.disabled=true;
+ try{
+  const result=await apiRequest(`${API}/code-artifacts/import-task/${taskId}`,{method:"POST"});
+  notify(`${result.count} فایل به‌صورت پیش‌نویس وارد شد؛ هیچ فایلی هنوز ذخیره نشده است.`);
+  await loadCodeArtifacts();
+  if(result.artifacts.length)await previewArtifact(result.artifacts[0].id);
+ }catch(err){notify(err.message);}finally{button.disabled=false;}
+}
+
 async function loadCodeArtifacts(){
  const items=await apiRequest(`${API}/code-artifacts`);
  if(!items.length){$("artifact-list").innerHTML='<div class="empty-state">هنوز پیش‌نویسی ثبت نشده است.</div>';return;}
