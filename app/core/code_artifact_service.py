@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 from app.config.filesystem_config import WORKSPACE_ROOT, MAX_WRITE_SIZE
 from app.core.filesystem_permissions import FilesystemPermission, PermissionManager
 from app.core.filesystem_service import FileSystemError, FileSystemService
-from app.core.path_validator import PathValidator
-from app.database.models import CodeArtifact
+from app.core.path_validator import PathValidationError, PathValidator
+from app.database.models import CodeArtifact, Task
 
 ARTIFACT_SERVICE_AGENT = 'CodeArtifactService'
 
@@ -29,7 +29,7 @@ class CodeArtifactService:
         WORKSPACE_ROOT.mkdir(parents=True, exist_ok=True)
         validator = PathValidator(WORKSPACE_ROOT)
         permissions = PermissionManager()
-        permissions.grant(ARTIFACT_SERVICE_AGENT, {FilesystemPermission.CREATE})
+        permissions.grant(ARTIFACT_SERVICE_AGENT, {FilesystemPermission.CREATE, FilesystemPermission.READ})
         return cls(FileSystemService(validator, permissions))
 
     @staticmethod
@@ -58,8 +58,10 @@ class CodeArtifactService:
             raise CodeArtifactError('Language must contain 1 to 40 characters.')
         try:
             self.filesystem.validator.resolve_path(relative_path)
-        except Exception as exc:
+        except PathValidationError as exc:
             raise CodeArtifactError(f'Invalid workspace path: {exc}') from exc
+        if task_id is not None and db.get(Task, task_id) is None:
+            raise CodeArtifactError('Task not found.')
         artifact = CodeArtifact(task_id=task_id, relative_path=relative_path,
                                 language=language.strip().lower(), content=content,
                                 sha256=self._digest(content), status='draft')
@@ -108,6 +110,20 @@ class CodeArtifactService:
         db.refresh(artifact)
         return self._serialize(artifact, include_content=False)
 
+    def _ensure_parent_directories(self, relative_path: str) -> None:
+        parts = relative_path.replace('\\\\', '/').split('/')[:-1]
+        current_parts: list[str] = []
+        for part in parts:
+            current_parts.append(part)
+            directory_path = '/'.join(current_parts)
+            try:
+                self.filesystem.validator.resolve_path(directory_path, must_exist=True)
+            except PathValidationError:
+                try:
+                    self.filesystem.create_directory(directory_path, agent_name=ARTIFACT_SERVICE_AGENT)
+                except FileSystemError as exc:
+                    raise CodeArtifactError(str(exc)) from exc
+
     def save(self, db: Session, artifact_id: int) -> dict[str, Any]:
         artifact = db.get(CodeArtifact, artifact_id)
         if artifact is None:
@@ -117,7 +133,18 @@ class CodeArtifactService:
         if self._digest(artifact.content) != artifact.sha256:
             raise CodeArtifactError('Artifact content integrity check failed.')
         try:
-            result = self.filesystem.create_file(artifact.relative_path, artifact.content, agent_name=ARTIFACT_SERVICE_AGENT)
+            self._ensure_parent_directories(artifact.relative_path)
+            try:
+                result = self.filesystem.create_file(artifact.relative_path, artifact.content, agent_name=ARTIFACT_SERVICE_AGENT)
+            except FileSystemError as create_error:
+                # A retry after a database commit failure is safe only if bytes match exactly.
+                try:
+                    existing = self.filesystem.read_file(artifact.relative_path, agent_name=ARTIFACT_SERVICE_AGENT)
+                except FileSystemError:
+                    raise create_error
+                if existing != artifact.content:
+                    raise CodeArtifactError('A different file already exists at this path; it was not overwritten.') from create_error
+                result = {'path': artifact.relative_path, 'status': 'already_exists_identical', 'sha256': artifact.sha256}
         except FileSystemError as exc:
             raise CodeArtifactError(str(exc)) from exc
         artifact.status = 'saved'
