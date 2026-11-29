@@ -13,7 +13,7 @@ class ExecutionPolicy:
 
     def capabilities(self) -> dict[str, object]:
         return {
-            'enabled': self._enabled and os.name == 'nt' and False,
+            'enabled': False,
             'platform': 'windows' if os.name == 'nt' else os.name,
             'backend': 'windows-native',
             'isolation_ready': False,
