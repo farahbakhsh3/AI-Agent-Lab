@@ -20,7 +20,9 @@ class ManualCloudProvider:
 DEVELOPER FILE OUTPUT RULES:
 - Return each proposed file separately using this exact structure:
   FILE: relative/path/from/workspace.ext
-  ```language\n  complete file content\n  ```
+  ```language
+  complete file content
+  ```
 - Use paths relative to the Workspace. Never use absolute paths or parent traversal.
 - Include complete file contents, not fragments or ellipses.
 - Explain each file briefly before its block.
