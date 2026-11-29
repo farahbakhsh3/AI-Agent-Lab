@@ -81,7 +81,7 @@ class CodeArtifactService:
         if execution is None or not execution.result:
             raise CodeArtifactError('The task has no submitted response to import.')
         pattern = re.compile(
-            r'^FILE:\\s*(?P<path>[^\\r\\n]+)\\s*\\r?\\n```(?P<language>[^\\r\\n]*)\\r?\\n(?P<content>.*?)\\r?\\n```',
+            r'^FILE:\s*(?P<path>[^\r\n]+)\s*\r?\n```(?P<language>[^\r\n]*)\r?\n(?P<content>.*?)\r?\n```',
             flags=re.MULTILINE | re.DOTALL,
         )
         matches = list(pattern.finditer(execution.result))
