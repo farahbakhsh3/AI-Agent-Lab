@@ -33,6 +33,14 @@ def create_code_artifact(request: CodeArtifactCreate, db: Session = Depends(get_
         _raise_artifact_error(exc)
 
 
+@router.post('/code-artifacts/import-task/{task_id}')
+def import_task_code_artifacts(task_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return artifact_service.import_task_response(db, task_id)
+    except CodeArtifactError as exc:
+        _raise_artifact_error(exc)
+
+
 @router.get('/code-artifacts')
 def list_code_artifacts(status: str | None = Query(default=None, pattern='^(draft|approved|saved|rejected)$'), task_id: int | None = Query(default=None, gt=0), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     return artifact_service.list_artifacts(db, status=status, task_id=task_id)
