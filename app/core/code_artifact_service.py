@@ -80,7 +80,7 @@ class CodeArtifactService:
         execution = db.query(TaskExecution).filter(TaskExecution.task_id == task_id).first()
         if execution is None or not execution.result:
             raise CodeArtifactError('The task has no submitted response to import.')
-        pattern = re.compile(
+        if db.query(CodeArtifact).filter(CodeArtifact.task_id == task_id).first() is not None:\n            raise CodeArtifactError('Code artifacts have already been imported for this task.')\n        pattern = re.compile(
             r'^FILE:\s*(?P<path>[^\r\n]+)\s*\r?\n```(?P<language>[^\r\n]*)\r?\n(?P<content>.*?)\r?\n```',
             flags=re.MULTILINE | re.DOTALL,
         )
