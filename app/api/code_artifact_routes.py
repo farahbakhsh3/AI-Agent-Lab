@@ -1,0 +1,75 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.code_artifact_service import CodeArtifactError, CodeArtifactService
+from app.core.execution_policy import ExecutionPolicy
+from app.database.db import get_db
+
+router = APIRouter()
+artifact_service = CodeArtifactService.create_default()
+execution_policy = ExecutionPolicy()
+
+
+class CodeArtifactCreate(BaseModel):
+    relative_path: str = Field(min_length=1, max_length=500)
+    content: str = Field(min_length=1, max_length=2 * 1024 * 1024)
+    language: str = Field(default='text', min_length=1, max_length=40)
+    task_id: int | None = Field(default=None, gt=0)
+
+
+def _raise_artifact_error(exc: CodeArtifactError) -> None:
+    status_code = 404 if str(exc) == 'Code artifact not found.' else 409
+    raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+
+
+@router.post('/code-artifacts', status_code=201)
+def create_code_artifact(request: CodeArtifactCreate, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return artifact_service.create_draft(db, relative_path=request.relative_path, content=request.content, language=request.language, task_id=request.task_id)
+    except CodeArtifactError as exc:
+        _raise_artifact_error(exc)
+
+
+@router.get('/code-artifacts')
+def list_code_artifacts(status: str | None = Query(default=None, pattern='^(draft|approved|saved|rejected)$'), task_id: int | None = Query(default=None, gt=0), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
+    return artifact_service.list_artifacts(db, status=status, task_id=task_id)
+
+
+@router.get('/code-artifacts/{artifact_id}')
+def get_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return artifact_service.get_artifact(db, artifact_id)
+    except CodeArtifactError as exc:
+        _raise_artifact_error(exc)
+
+
+@router.post('/code-artifacts/{artifact_id}/approve')
+def approve_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return artifact_service.approve(db, artifact_id)
+    except CodeArtifactError as exc:
+        _raise_artifact_error(exc)
+
+
+@router.post('/code-artifacts/{artifact_id}/reject')
+def reject_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return artifact_service.reject(db, artifact_id)
+    except CodeArtifactError as exc:
+        _raise_artifact_error(exc)
+
+
+@router.post('/code-artifacts/{artifact_id}/save')
+def save_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    try:
+        return artifact_service.save(db, artifact_id)
+    except CodeArtifactError as exc:
+        _raise_artifact_error(exc)
+
+
+@router.get('/execution/capabilities')
+def get_execution_capabilities() -> dict[str, object]:
+    return execution_policy.capabilities()
