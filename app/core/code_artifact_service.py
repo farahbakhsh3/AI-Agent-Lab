@@ -1,4 +1,5 @@
 import hashlib
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -8,7 +9,7 @@ from app.config.filesystem_config import WORKSPACE_ROOT, MAX_WRITE_SIZE
 from app.core.filesystem_permissions import FilesystemPermission, PermissionManager
 from app.core.filesystem_service import FileSystemError, FileSystemService
 from app.core.path_validator import PathValidationError, PathValidator
-from app.database.models import CodeArtifact, Task
+from app.database.models import CodeArtifact, Task, TaskExecution
 
 ARTIFACT_SERVICE_AGENT = 'CodeArtifactService'
 
@@ -72,6 +73,49 @@ class CodeArtifactService:
         db.refresh(artifact)
         return self._serialize(artifact)
 
+    def import_task_response(self, db: Session, task_id: int) -> dict[str, Any]:
+        task = db.get(Task, task_id)
+        if task is None:
+            raise CodeArtifactError('Task not found.')
+        execution = db.query(TaskExecution).filter(TaskExecution.task_id == task_id).first()
+        if execution is None or not execution.result:
+            raise CodeArtifactError('The task has no submitted response to import.')
+        pattern = re.compile(
+            r'^FILE:\\s*(?P<path>[^\\r\\n]+)\\s*\\r?\\n```(?P<language>[^\\r\\n]*)\\r?\\n(?P<content>.*?)\\r?\\n```',
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        matches = list(pattern.finditer(execution.result))
+        if not matches:
+            raise CodeArtifactError('No FILE/path plus fenced-code blocks were found in the task response.')
+        prepared: list[CodeArtifact] = []
+        seen_paths: set[str] = set()
+        for match in matches:
+            relative_path = match.group('path').strip()
+            content = match.group('content')
+            language = match.group('language').strip() or 'text'
+            if not content or chr(0) in content:
+                raise CodeArtifactError(f'Empty or binary code block for {relative_path}.')
+            if len(content.encode('utf-8')) > self.max_content_size:
+                raise CodeArtifactError(f'Artifact exceeds the maximum size: {relative_path}.')
+            try:
+                validated = self.filesystem.validator.resolve_path(relative_path)
+            except PathValidationError as exc:
+                raise CodeArtifactError(f'Invalid path in response ({relative_path}): {exc}') from exc
+            normalized_path = validated.relative_to(self.filesystem.validator.workspace_root).as_posix()
+            key = normalized_path.casefold()
+            if key in seen_paths:
+                raise CodeArtifactError(f'Duplicate file path in response: {relative_path}.')
+            seen_paths.add(key)
+            prepared.append(CodeArtifact(
+                task_id=task_id, relative_path=normalized_path, language=language[:40].lower(),
+                content=content, sha256=self._digest(content), status='draft',
+            ))
+        for artifact in prepared:
+            db.add(artifact)
+        db.commit()
+        for artifact in prepared:
+            db.refresh(artifact)
+        return {'task_id': task_id, 'count': len(prepared), 'artifacts': [self._serialize(item) for item in prepared]}
     def list_artifacts(self, db: Session, *, status: str | None = None, task_id: int | None = None) -> list[dict[str, Any]]:
         query = db.query(CodeArtifact)
         if status:
