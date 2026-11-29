@@ -84,6 +84,23 @@ class TaskExecution(Base):
     )
 
 
+class CodeArtifact(Base):
+    """A generated code file awaiting explicit user approval."""
+
+    __tablename__ = "code_artifacts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    task_id = Column(Integer, ForeignKey("tasks.id"), nullable=True, index=True)
+    relative_path = Column(String(500), nullable=False)
+    language = Column(String(40), nullable=False, default="text")
+    content = Column(Text, nullable=False)
+    sha256 = Column(String(64), nullable=False)
+    status = Column(String(20), nullable=False, default="draft", index=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    saved_at = Column(DateTime(timezone=True), nullable=True)
+
+
 class MemoryEntry(Base):
     __tablename__ = "memory_entries"
 
