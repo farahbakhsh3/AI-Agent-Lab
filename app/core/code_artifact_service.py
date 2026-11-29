@@ -52,6 +52,8 @@ class CodeArtifactService:
     def create_draft(self, db: Session, *, relative_path: str, content: str, language: str = 'text', task_id: int | None = None) -> dict[str, Any]:
         if not isinstance(content, str) or not content:
             raise CodeArtifactError('Artifact content must not be empty.')
+        if chr(0) in content:
+            raise CodeArtifactError('Binary content is not supported.')
         if len(content.encode('utf-8')) > self.max_content_size:
             raise CodeArtifactError('Artifact exceeds the maximum allowed size.')
         if not isinstance(language, str) or not language.strip() or len(language) > 40:
@@ -111,7 +113,7 @@ class CodeArtifactService:
         return self._serialize(artifact, include_content=False)
 
     def _ensure_parent_directories(self, relative_path: str) -> None:
-        parts = relative_path.replace('\\\\', '/').split('/')[:-1]
+        parts = relative_path.replace(chr(92), '/').split('/')[:-1]
         current_parts: list[str] = []
         for part in parts:
             current_parts.append(part)
