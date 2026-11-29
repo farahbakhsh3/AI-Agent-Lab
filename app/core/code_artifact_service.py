@@ -82,8 +82,9 @@ class CodeArtifactService:
             raise CodeArtifactError('The task has no submitted response to import.')
         if db.query(CodeArtifact).filter(CodeArtifact.task_id == task_id).first() is not None:
             raise CodeArtifactError('Code artifacts have already been imported for this task.')
-            r"^FILE:[ \\t]*(?P<path>[^\\r\\n]+)[ \\t]*\\r?\\n" +
-            r"\\x60\\x60\\x60(?P<language>[^\\r\\n]*)\\r?\\n(?P<content>.*?)\\r?\\n\\x60\\x60\\x60",
+        pattern = re.compile(
+            r"^FILE:[ \t]*(?P<path>[^\r\n]+)[ \t]*\r?\n" +
+            r"\x60\x60\x60(?P<language>[^\r\n]*)\r?\n(?P<content>.*?)\r?\n\x60\x60\x60",
             flags=re.MULTILINE | re.DOTALL,
         )
         matches = list(pattern.finditer(execution.result))
