@@ -12,6 +12,7 @@ from app.database import models
 from app.database.migrations import run_migrations
 from app.api.routes import router
 from app.api.memory_routes import router as memory_router
+from app.api.code_artifact_routes import router as code_artifact_router
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -46,6 +47,13 @@ app.include_router(
     memory_router,
     prefix="/api/v1",
     tags=["Memory"]
+)
+
+
+app.include_router(
+    code_artifact_router,
+    prefix="/api/v1",
+    tags=["Code Artifacts and Execution"]
 )
 
 
