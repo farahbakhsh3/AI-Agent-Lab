@@ -20,7 +20,7 @@ class ManualCloudProvider:
 DEVELOPER FILE OUTPUT RULES:
 - Return each proposed file separately using this exact structure:
   FILE: relative/path/from/workspace.ext
-  FENCED CODE BLOCK with the language label and complete file content.
+  ```language\n  complete file content\n  ```
 - Use paths relative to the Workspace. Never use absolute paths or parent traversal.
 - Include complete file contents, not fragments or ellipses.
 - Explain each file briefly before its block.
@@ -47,7 +47,7 @@ If it conflicts with the current task, prioritize the current task.
 
 {memory_section}
 
-CURRENT TASK:
+{developer_output_rules}\n\nCURRENT TASK:
 
 Task ID: {task["task_id"]}
 Title: {task["title"]}
