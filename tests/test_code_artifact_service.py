@@ -10,6 +10,7 @@ from app.core.filesystem_permissions import FilesystemPermission, PermissionMana
 from app.core.filesystem_service import FileSystemService
 from app.core.path_validator import PathValidator
 from app.database.db import Base
+from app.database.models import Task, TaskExecution
 
 
 class CodeArtifactServiceTests(unittest.TestCase):
@@ -66,3 +67,52 @@ class CodeArtifactServiceTests(unittest.TestCase):
         self.service.approve(self.db, draft['id'])
         saved = self.service.save(self.db, draft['id'])
         self.assertEqual(saved['file']['status'], 'already_exists_identical')
+
+    def test_import_structured_files_from_task_response(self):
+        task = Task(title='Generate files', description='', status='completed')
+        self.db.add(task)
+        self.db.commit()
+        self.db.refresh(task)
+        response = """Here are the files.
+
+FILE: src/main.py
+```python
+print('hello')
+```
+
+FILE: README.md
+```markdown
+# Demo
+```
+"""
+        self.db.add(TaskExecution(task_id=task.id, result=response))
+        self.db.commit()
+
+        imported = self.service.import_task_response(self.db, task.id)
+
+        self.assertEqual(imported['count'], 2)
+        self.assertEqual(imported['artifacts'][0]['status'], 'draft')
+        self.assertEqual(imported['artifacts'][0]['relative_path'], 'src/main.py')
+        self.assertFalse((self.workspace / 'src' / 'main.py').exists())
+
+    def test_import_rejects_unsafe_file_path_without_partial_artifacts(self):
+        task = Task(title='Unsafe files', description='', status='completed')
+        self.db.add(task)
+        self.db.commit()
+        self.db.refresh(task)
+        response = """FILE: safe.py
+```python
+print('safe')
+```
+FILE: ../outside.py
+```python
+print('unsafe')
+```
+"""
+        self.db.add(TaskExecution(task_id=task.id, result=response))
+        self.db.commit()
+
+        with self.assertRaises(CodeArtifactError):
+            self.service.import_task_response(self.db, task.id)
+
+        self.assertEqual(self.service.list_artifacts(self.db), [])
