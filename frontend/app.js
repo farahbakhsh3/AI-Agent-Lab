@@ -214,6 +214,9 @@ async function loadExecutionCapabilities(){
 
 /* Event handlers */
 $("task-form").addEventListener("submit",createTask);
+$("artifact-form").addEventListener("submit",createArtifact);
+$("import-task-artifacts").addEventListener("click",importTaskArtifacts);
+$("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
 $("memory-scope").addEventListener("change",updateMemoryScopeFields);
 $("reset-memory-form").addEventListener("click",resetMemoryForm);
