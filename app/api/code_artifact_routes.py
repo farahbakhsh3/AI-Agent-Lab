@@ -21,7 +21,7 @@ class CodeArtifactCreate(BaseModel):
 
 
 def _raise_artifact_error(exc: CodeArtifactError) -> None:
-    status_code = 404 if str(exc) == 'Code artifact not found.' else 409
+    status_code = 404 if 'not found' in str(exc).lower() else 409
     raise HTTPException(status_code=status_code, detail=str(exc)) from exc
 
 
