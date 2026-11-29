@@ -116,3 +116,24 @@ print('unsafe')
             self.service.import_task_response(self.db, task.id)
 
         self.assertEqual(self.service.list_artifacts(self.db), [])
+
+    def test_task_response_cannot_be_imported_twice(self):
+        task = Task(title='Import once', description='', status='completed')
+        self.db.add(task)
+        self.db.commit()
+        self.db.refresh(task)
+        response = """FILE: main.py
+```python
+print('once')
+```
+"""
+        self.db.add(TaskExecution(task_id=task.id, result=response))
+        self.db.commit()
+
+        self.service.import_task_response(self.db, task.id)
+        with self.assertRaises(CodeArtifactError):
+            self.service.import_task_response(self.db, task.id)
+
+    def test_binary_content_is_rejected(self):
+        with self.assertRaises(CodeArtifactError):
+            self.service.create_draft(self.db, relative_path='binary.bin', content='text' + chr(0) + 'binary')
