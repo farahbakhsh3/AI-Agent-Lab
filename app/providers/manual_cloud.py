@@ -47,7 +47,9 @@ If it conflicts with the current task, prioritize the current task.
 
 {memory_section}
 
-{developer_output_rules}\n\nCURRENT TASK:
+{developer_output_rules}
+
+CURRENT TASK:
 
 Task ID: {task["task_id"]}
 Title: {task["title"]}
