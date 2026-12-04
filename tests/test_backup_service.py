@@ -25,7 +25,9 @@ class BackupServiceTests(unittest.TestCase):
         self.Session = sessionmaker(bind=self.engine)
         self.db = self.Session()
         permissions = PermissionManager()
-        permissions.grant("BackupService", {FilesystemPermission.READ, FilesystemPermission.WRITE})
+        permissions.grant("BackupService", {
+            FilesystemPermission.READ, FilesystemPermission.CREATE, FilesystemPermission.WRITE
+        })
         fs = FileSystemService(PathValidator(self.workspace), permissions)
         self.service = BackupService(fs, self.root / "backups")
 
@@ -34,9 +36,12 @@ class BackupServiceTests(unittest.TestCase):
         self.engine.dispose()
         self.temp.cleanup()
 
-    def test_snapshot_and_restore_create_safety_snapshot(self):
+    def test_snapshot_restore_and_safety_snapshot(self):
         snap = self.service.create_snapshot(self.db, "sample.txt")
-        self.service.filesystem.write_file("sample.txt", "version two", self.service._hash(b"version one"), agent_name="BackupService")
+        self.service.filesystem.write_file(
+            "sample.txt", "version two", self.service._hash(b"version one"),
+            agent_name="BackupService"
+        )
         with self.assertRaises(BackupError):
             self.service.restore(self.db, snap["id"], confirm=False)
         result = self.service.restore(self.db, snap["id"], confirm=True)
@@ -44,16 +49,16 @@ class BackupServiceTests(unittest.TestCase):
         self.assertEqual(result["safety_snapshot"]["sha256"], self.service._hash(b"version two"))
         self.assertEqual(len(self.service.list_snapshots(self.db)), 2)
 
-    def test_snapshot_integrity_is_checked(self):
+    def test_deleted_file_can_be_restored(self):
+        snap = self.service.create_snapshot(self.db, "sample.txt")
+        (self.workspace / "sample.txt").unlink()
+        result = self.service.restore(self.db, snap["id"], confirm=True)
+        self.assertIsNone(result["safety_snapshot"])
+        self.assertEqual((self.workspace / "sample.txt").read_text(encoding="utf-8"), "version one")
+
+    def test_tampered_snapshot_is_rejected(self):
         snap = self.service.create_snapshot(self.db, "sample.txt")
         record = self.db.get(BackupSnapshot, snap["id"])
         (self.service.backup_root / record.backup_path).write_text("tampered", encoding="utf-8")
         with self.assertRaises(BackupError):
             self.service.restore(self.db, snap["id"], confirm=True)
-
-    def test_restore_does_not_create_missing_target(self):
-        snap = self.service.create_snapshot(self.db, "sample.txt")
-        (self.workspace / "sample.txt").unlink()
-        with self.assertRaises(BackupError):
-            self.service.restore(self.db, snap["id"], confirm=True)
-        self.assertFalse((self.workspace / "sample.txt").exists())
