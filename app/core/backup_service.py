@@ -1,5 +1,4 @@
 import hashlib
-import json
 import os
 import tempfile
 from datetime import datetime, timezone
@@ -9,7 +8,6 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.core.config import DATA_DIR
-from app.core.filesystem_permissions import FilesystemPermission
 from app.core.filesystem_service import FileSystemError, FileSystemService
 from app.core.path_validator import PathValidationError
 from app.database.models import BackupSnapshot
@@ -41,18 +39,21 @@ class BackupService:
         digest = self._hash(data)
         snapshot_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         destination = self.backup_root / f"{snapshot_id}_{digest[:12]}.bak"
-        with tempfile.NamedTemporaryFile(mode="wb", dir=self.backup_root, prefix=".tmp_", delete=False) as handle:
-            temporary = Path(handle.name)
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, destination)
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", dir=self.backup_root, prefix=".tmp_", delete=False) as handle:
+                temporary = Path(handle.name)
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, destination)
+            temporary = None
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
         record = BackupSnapshot(
             relative_path=target.relative_to(self.filesystem.validator.workspace_root).as_posix(),
-            backup_path=destination.name,
-            sha256=digest,
-            size=len(data),
-            reason=reason[:200],
+            backup_path=destination.name, sha256=digest, size=len(data), reason=reason[:200],
         )
         try:
             db.add(record)
@@ -93,12 +94,19 @@ class BackupService:
             raise BackupError("Backup integrity verification failed.")
         try:
             content = data.decode("utf-8")
-            current = self.filesystem.read_file(record.relative_path, agent_name="BackupService")
-            current_hash = self._hash(current.encode("utf-8"))
-            safety = self.create_snapshot(db, record.relative_path, reason=f"pre-restore:{snapshot_id}")
-            result = self.filesystem.write_file(
-                record.relative_path, content, current_hash, agent_name="BackupService"
-            )
+            target = self.filesystem.validator.resolve_path(record.relative_path)
+            if target.exists():
+                current = self.filesystem.read_file(record.relative_path, agent_name="BackupService")
+                current_hash = self._hash(current.encode("utf-8"))
+                safety = self.create_snapshot(db, record.relative_path, reason=f"pre-restore:{snapshot_id}")
+                result = self.filesystem.write_file(
+                    record.relative_path, content, current_hash, agent_name="BackupService"
+                )
+            else:
+                safety = None
+                result = self.filesystem.create_file(
+                    record.relative_path, content, agent_name="BackupService"
+                )
         except (UnicodeDecodeError, FileSystemError, PathValidationError) as exc:
             raise BackupError(str(exc)) from exc
         return {"restored_snapshot_id": snapshot_id, "safety_snapshot": safety, "file": result}
