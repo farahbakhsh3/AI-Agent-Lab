@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from app.config.filesystem_config import PROJECT_ROOT, WORKSPACE_ROOT
+from app.config.filesystem_config import PROJECT_ROOT
 
 
 class GitServiceError(RuntimeError):
@@ -23,8 +23,8 @@ class GitService:
             result = subprocess.run(
                 ["git", "-C", str(self.repository_root), *args],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=self.timeout_seconds, check=False,
-                shell=False, stdin=subprocess.DEVNULL,
+                timeout=self.timeout_seconds, check=False, shell=False,
+                stdin=subprocess.DEVNULL,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitServiceError(f"Git inspection failed: {exc}") from exc
@@ -39,17 +39,21 @@ class GitService:
         for line in porcelain.splitlines():
             if len(line) < 4:
                 continue
-            entries.append({"index_status": line[0], "worktree_status": line[1], "path": line[3:]})
+            entries.append({
+                "index_status": line[0], "worktree_status": line[1], "path": line[3:]
+            })
         return {"branch": branch, "workspace_changes": entries, "count": len(entries)}
 
     def diff(self, relative_path: str | None = None) -> dict[str, Any]:
-        args = ["diff", "--no-ext-diff", "--no-renames", "--", "workspace"]
+        pathspec = "workspace"
         if relative_path:
             normalized = relative_path.replace("\\", "/")
-            if normalized.startswith("/") or ".." in normalized.split("/") or normalized.startswith("."):
+            parts = normalized.split("/")
+            if normalized.startswith("/") or any(part in {"", ".", ".."} for part in parts):
                 raise GitServiceError("Invalid workspace-relative path.")
-            args = ["diff", "--no-ext-diff", "--no-renames", "--", f"workspace/{normalized}"]
-        output = self._run(*args)
-        if len(output) > 200_000:
+            pathspec = f"workspace/{normalized}"
+        output = self._run("diff", "HEAD", "--no-ext-diff", "--no-renames", "--", pathspec)
+        truncated = len(output) > 200_000
+        if truncated:
             output = output[:200_000] + "\n[diff truncated at 200 KB]"
-        return {"diff": output, "truncated": len(output) >= 200_000}
+        return {"diff": output, "truncated": truncated}
