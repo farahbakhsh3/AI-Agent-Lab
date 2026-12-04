@@ -1,11 +1,13 @@
 # Workspace History, Backups, and Restore
 
 ## Scope
-- Git integration is read-only: branch name, workspace status, and tracked-file diff.
-- Git commands are fixed argument lists. No shell is used and no arbitrary Git command is accepted.
-- Snapshots store UTF-8 text file bytes outside the workspace under the application data directory.
+- Git integration is read-only: branch name, workspace status, and tracked-file diff against HEAD.
+- Git commands use fixed argument lists, no shell, and no caller-supplied command or option strings.
+- Snapshots store UTF-8 text file bytes outside the workspace under `data/backups/`.
 - Snapshot metadata is stored in SQLite with SHA-256 and size.
-- Restore requires explicit confirmation, verifies the snapshot hash, creates a safety snapshot of the current file, and then performs a compare-and-swap write using the current file hash.
+- Restore requires explicit confirmation and verifies the snapshot hash.
+- When the target exists, restore first creates a safety snapshot and then uses the current file hash for compare-and-swap writing.
+- When the target file has been deleted but its parent directory still exists, restore recreates it from the verified snapshot.
 
 ## API
 - `GET /api/v1/git/status`
@@ -15,8 +17,9 @@
 - `POST /api/v1/backups/{snapshot_id}/restore` with `{"confirm": true}`
 
 ## Limitations
-- Diff currently reports changes to tracked files; untracked file contents are not represented in Git diff.
-- Restore only replaces an existing UTF-8 text file. It does not recreate deleted files or remove files.
+- Diff reports tracked files only. Untracked files appear in status but are not included in Git diff until staged.
+- Restore recreates a deleted file only when its parent directory still exists.
+- Only UTF-8 text files supported by the existing FileSystemService can be snapshotted.
 - There is no retention/rotation policy yet. The listing endpoint returns the newest 500 snapshots.
 - The application has no authentication. Bind the server to 127.0.0.1 and do not expose these endpoints to a network.
-- This is not a full Git commit/branch/checkout workflow. It does not stage, commit, reset, checkout, or push.
+- This is not a full Git commit/branch/checkout workflow. It does not stage, commit, reset, checkout, clean, or push.
