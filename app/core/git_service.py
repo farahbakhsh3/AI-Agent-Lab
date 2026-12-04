@@ -48,7 +48,7 @@ class GitService:
             normalized = relative_path.replace("\\", "/")
             if normalized.startswith("/") or ".." in normalized.split("/") or normalized.startswith("."):
                 raise GitServiceError("Invalid workspace-relative path.")
-            args.append(normalized)
+            args = ["diff", "--no-ext-diff", "--no-renames", "--", f"workspace/{normalized}"]
         output = self._run(*args)
         if len(output) > 200_000:
             output = output[:200_000] + "\n[diff truncated at 200 KB]"
