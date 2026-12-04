@@ -13,7 +13,7 @@
   <button class="nav-item" data-section="agents">◈ ایجنت‌ها</button>
   <button class="nav-item" data-section="memory">▤ حافظه</button>
   <button class="nav-item" data-section="code">⌘ کد و فایل‌ها</button>
-  <button class="nav-item" data-section="backups">◷ نسخه‌ها و تغییرات</button>
+  <button class="nav-item" data-section="backups">⟲ نسخه‌ها و Git</button>
  </nav>
  <div class="sidebar-footer"><span class="status-dot"></span>سیستم فعال است</div>
 </aside>
@@ -74,27 +74,6 @@
  </div>
 </section>
 
-
-<section id="backups-section" class="section hidden">
- <div class="panel">
-  <div class="panel-header"><div><h2>وضعیت Git و تغییرات Workspace</h2><p class="panel-description">فقط وضعیت و Diff خوانده می‌شود؛ هیچ دستور تغییردهنده Git از این بخش اجرا نمی‌شود.</p></div><button class="secondary-button" id="refresh-git" type="button">بروزرسانی</button></div>
-  <p id="git-status" class="panel-description">در حال دریافت وضعیت...</p>
-  <label for="git-diff-path">مسیر فایل (اختیاری)</label><input id="git-diff-path" maxlength="500" placeholder="مثلاً src/main.py">
-  <button class="task-action" id="show-git-diff" type="button">نمایش Diff</button>
-  <pre id="git-diff-output" class="artifact-preview"></pre>
- </div>
- <div class="panel">
-  <div class="panel-header"><div><h2>ایجاد Snapshot</h2><p class="panel-description">نسخه پشتیبان فقط از فایل متنی موجود در Workspace ساخته می‌شود.</p></div></div>
-  <label for="backup-path">مسیر نسبی فایل</label><input id="backup-path" maxlength="500" placeholder="مثلاً src/main.py">
-  <label for="backup-reason">توضیح نسخه</label><input id="backup-reason" maxlength="200" value="manual">
-  <button class="primary-button" id="create-backup" type="button">ایجاد نسخه پشتیبان</button>
- </div>
- <div class="panel">
-  <div class="panel-header"><h2>نسخه‌های پشتیبان</h2><button class="secondary-button" id="refresh-backups" type="button">بروزرسانی</button></div>
-  <div id="backup-list" class="artifact-list">در حال دریافت نسخه‌ها...</div>
- </div>
-</section>
-
 <section id="memory-section" class="section hidden">
  <div class="stats-grid">
   <div class="stat-card"><span>کل حافظه‌ها</span><strong id="memory-total">0</strong></div>
@@ -124,6 +103,24 @@
    <div class="filter-actions"><button class="primary-button" type="submit">اعمال فیلتر</button><button class="secondary-button" id="clear-memory-filters" type="button">پاک کردن فیلتر</button></div>
   </form>
   <div id="memory-list" class="memory-list">در حال دریافت حافظه‌ها...</div>
+ </div>
+</section>
+
+
+<section id="backups-section" class="section hidden">
+ <div class="panel">
+  <div class="panel-header"><div><h2>ایجاد Snapshot</h2><p class="panel-description">نسخه مستقل از فایل متنی موجود در Workspace می‌سازد.</p></div></div>
+  <label for="backup-path">مسیر نسبی فایل در Workspace</label><input id="backup-path" maxlength="500" placeholder="مثلاً src/main.py">
+  <label for="backup-reason">توضیح نسخه (اختیاری)</label><input id="backup-reason" maxlength="200" value="manual">
+  <div class="form-actions"><button class="primary-button" id="create-backup" type="button">ایجاد Snapshot</button><button class="secondary-button" id="refresh-backups" type="button">بروزرسانی فهرست</button></div>
+ </div>
+ <div class="panel"><div class="panel-header"><h2>نسخه‌های ذخیره‌شده</h2></div><div id="backup-list" class="artifact-list"><div class="empty-state">در حال دریافت...</div></div></div>
+ <div class="panel">
+  <div class="panel-header"><div><h2>وضعیت Git</h2><button class="secondary-button" id="refresh-git" type="button">بروزرسانی وضعیت</button></div></div>
+  <pre id="git-status" class="artifact-preview">در حال دریافت...</pre>
+  <h3>Diff تغییرات Workspace</h3><label for="git-diff-path">مسیر نسبی فایل (اختیاری)</label><input id="git-diff-path" maxlength="500" placeholder="مثلاً src/main.py">
+  <button class="secondary-button" id="load-git-diff" type="button">نمایش Diff</button><pre id="git-diff" class="artifact-preview"></pre>
+  <p class="panel-description">این بخش فقط وضعیت و Diff را می‌خواند و هیچ دستور تغییردهنده Git اجرا نمی‌کند. فایل‌های Untracked در وضعیت نمایش داده می‌شوند؛ Diff آن‌ها پس از Stage شدن قابل مشاهده است.</p>
  </div>
 </section>
 
