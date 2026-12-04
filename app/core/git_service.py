@@ -1,3 +1,4 @@
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -19,12 +20,14 @@ class GitService:
     def _run(self, *args: str) -> str:
         if not (self.repository_root / ".git").exists():
             raise GitServiceError("The project directory is not a Git repository.")
+        environment = os.environ.copy()
+        environment["GIT_OPTIONAL_LOCKS"] = "0"
         try:
             result = subprocess.run(
-                ["git", "-C", str(self.repository_root), *args],
+                ["git", "-C", str(self.repository_root), "-c", "core.fsmonitor=false", *args],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=self.timeout_seconds, check=False, shell=False,
-                stdin=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL, env=environment,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise GitServiceError(f"Git inspection failed: {exc}") from exc
@@ -52,7 +55,9 @@ class GitService:
             if normalized.startswith("/") or any(part in {"", ".", ".."} for part in parts):
                 raise GitServiceError("Invalid workspace-relative path.")
             pathspec = f"workspace/{normalized}"
-        output = self._run("diff", "HEAD", "--no-ext-diff", "--no-renames", "--", pathspec)
+        output = self._run(
+            "diff", "HEAD", "--no-ext-diff", "--no-textconv", "--no-renames", "--", pathspec
+        )
         truncated = len(output) > 200_000
         if truncated:
             output = output[:200_000] + "\n[diff truncated at 200 KB]"
