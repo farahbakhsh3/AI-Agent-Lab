@@ -14,7 +14,7 @@ from app.database.db import get_db
 
 router = APIRouter()
 permissions = PermissionManager()
-permissions.grant("BackupService", {FilesystemPermission.READ, FilesystemPermission.WRITE})
+permissions.grant("BackupService", {FilesystemPermission.READ, FilesystemPermission.CREATE, FilesystemPermission.WRITE})
 filesystem = FileSystemService(PathValidator(WORKSPACE_ROOT), permissions)
 backup_service = BackupService(filesystem)
 git_service = GitService()
