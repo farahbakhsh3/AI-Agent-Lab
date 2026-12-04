@@ -61,9 +61,10 @@ function showSection(name){
  document.querySelectorAll(".section").forEach(s=>s.classList.add("hidden"));
  $(`${name}-section`).classList.remove("hidden");
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
- $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",agents:"ایجنت‌ها",memory:"مدیریت حافظه"})[name]||"AI Agent Lab";
+ $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد"})[name]||"AI Agent Lab";
  $("execution-panel").classList.add("hidden");
  if(name==="memory")loadMemory().catch(e=>notify(e.message));
+ if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
 }
 
 /* Memory management */
@@ -147,8 +148,75 @@ async function loadMemory(){
  renderMemory(items);
 }
 
+
+/* Code artifact review and approval */
+async function createArtifact(e){
+ e.preventDefault();
+ const button=$("create-artifact");button.disabled=true;
+ try{
+  const payload={
+   relative_path:$("artifact-path").value.trim(),
+   language:$("artifact-language").value.trim(),
+   content:$("artifact-content").value
+  };
+  const item=await apiRequest(`${API}/code-artifacts`,{method:"POST",body:JSON.stringify(payload)});
+  $("artifact-form").reset();$("artifact-language").value="python";
+  notify(`پیش‌نویس شماره ${item.id} ثبت شد؛ هنوز در Workspace ذخیره نشده است.`);
+  await loadCodeArtifacts();await previewArtifact(item.id);
+ }catch(err){notify(err.message);}finally{button.disabled=false;}
+}
+
+async function importTaskArtifacts(){
+ const taskId=Number($("artifact-task-id").value);
+ if(!Number.isInteger(taskId)||taskId<=0)return notify("شناسه وظیفه معتبر نیست.");
+ const button=$("import-task-artifacts");button.disabled=true;
+ try{
+  const result=await apiRequest(`${API}/code-artifacts/import-task/${taskId}`,{method:"POST"});
+  notify(`${result.count} فایل به‌صورت پیش‌نویس وارد شد؛ هیچ فایلی هنوز ذخیره نشده است.`);
+  await loadCodeArtifacts();
+  if(result.artifacts.length)await previewArtifact(result.artifacts[0].id);
+ }catch(err){notify(err.message);}finally{button.disabled=false;}
+}
+
+async function loadCodeArtifacts(){
+ const items=await apiRequest(`${API}/code-artifacts`);
+ if(!items.length){$("artifact-list").innerHTML='<div class="empty-state">هنوز پیش‌نویسی ثبت نشده است.</div>';return;}
+ $("artifact-list").innerHTML=items.map(item=>`
+  <article class="artifact-card">
+   <div><strong>${esc(item.relative_path)}</strong><span class="artifact-status status-${esc(item.status)}">${esc(item.status)}</span></div>
+   <small>شناسه: ${Number(item.id)} · زبان: ${esc(item.language)} · SHA256: ${esc(item.sha256.slice(0,12))}…</small>
+   <div class="artifact-actions">
+    <button class="task-action" data-artifact-preview="${Number(item.id)}" type="button">بازبینی</button>
+    ${item.status==="draft"?`<button class="primary-button" data-artifact-approve="${Number(item.id)}" type="button">تأیید</button><button class="danger-button" data-artifact-reject="${Number(item.id)}" type="button">رد</button>`:""}
+    ${item.status==="approved"?`<button class="primary-button" data-artifact-save="${Number(item.id)}" type="button">ذخیره در Workspace</button><button class="danger-button" data-artifact-reject="${Number(item.id)}" type="button">رد</button>`:""}
+   </div>
+  </article>`).join("");
+}
+async function previewArtifact(id){
+ const item=await apiRequest(`${API}/code-artifacts/${id}`);
+ $("artifact-preview-meta").textContent=`#${item.id} · ${item.relative_path} · ${item.status} · SHA256 ${item.sha256}`;
+ $("artifact-preview").textContent=item.content;
+}
+async function changeArtifactState(id,action){
+ const labels={approve:"تأیید",reject:"رد",save:"ذخیره"};
+ if(action==="save"&&!confirm("فایل تأییدشده در Workspace ایجاد شود؟ فایل موجود بازنویسی نخواهد شد."))return;
+ if(action==="approve"&&!confirm("این محتوا را بررسی کرده‌ای و ذخیره آن در Workspace را تأیید می‌کنی؟"))return;
+ try{
+  await apiRequest(`${API}/code-artifacts/${id}/${action}`,{method:"POST"});
+  notify(`عملیات «${labels[action]}» انجام شد.`);
+  await loadCodeArtifacts();await previewArtifact(id);
+ }catch(err){notify(err.message);}
+}
+async function loadExecutionCapabilities(){
+ const c=await apiRequest(`${API}/execution/capabilities`);
+ $("execution-capability").textContent=c.enabled?"اجرای محدود فعال است.":"اجرای کد غیرفعال است: "+c.reason;
+}
+
 /* Event handlers */
 $("task-form").addEventListener("submit",createTask);
+$("artifact-form").addEventListener("submit",createArtifact);
+$("import-task-artifacts").addEventListener("click",importTaskArtifacts);
+$("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
 $("memory-scope").addEventListener("change",updateMemoryScopeFields);
 $("reset-memory-form").addEventListener("click",resetMemoryForm);
@@ -168,7 +236,11 @@ document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=
 document.addEventListener("click",e=>{
  const task=e.target.closest("[data-task-id]");if(task){openTask(Number(task.dataset.taskId)).catch(err=>notify(err.message));return;}
  const edit=e.target.closest("[data-memory-edit]");if(edit){editMemory(Number(edit.dataset.memoryEdit));return;}
- const del=e.target.closest("[data-memory-delete]");if(del)deleteMemory(Number(del.dataset.memoryDelete));
+ const del=e.target.closest("[data-memory-delete]");if(del){deleteMemory(Number(del.dataset.memoryDelete));return;}
+ const ap=e.target.closest("[data-artifact-preview]");if(ap){previewArtifact(Number(ap.dataset.artifactPreview)).catch(err=>notify(err.message));return;}
+ const aa=e.target.closest("[data-artifact-approve]");if(aa){changeArtifactState(Number(aa.dataset.artifactApprove),"approve");return;}
+ const ar=e.target.closest("[data-artifact-reject]");if(ar){changeArtifactState(Number(ar.dataset.artifactReject),"reject");return;}
+ const as=e.target.closest("[data-artifact-save]");if(as)changeArtifactState(Number(as.dataset.artifactSave),"save");
 });
 async function initialize(){
  updateMemoryScopeFields();
