@@ -1,5 +1,5 @@
 const API="/api/v1";
-let agents=[],selectedTaskId=null,memoryItems=[];
+let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null;
 const $=id=>document.getElementById(id);
 
 async function apiRequest(url,options={}){
@@ -61,9 +61,10 @@ function showSection(name){
  document.querySelectorAll(".section").forEach(s=>s.classList.add("hidden"));
  $(`${name}-section`).classList.remove("hidden");
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
- $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد",backups:"نسخه‌های پشتیبان و تغییرات"})[name]||"AI Agent Lab";
+ $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",workflows:"گردش‌کار چندایجنتی",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد",backups:"نسخه‌های پشتیبان و تغییرات"})[name]||"AI Agent Lab";
  $("execution-panel").classList.add("hidden");
  if(name==="memory")loadMemory().catch(e=>notify(e.message));
+ if(name==="workflows"&&!activeWorkflowId){$("workflow-prompt").value="";$("workflow-response").value="";}
  if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
  if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}
 }
@@ -256,8 +257,54 @@ async function loadExecutionCapabilities(){
  $("execution-capability").textContent=c.enabled?"اجرای محدود فعال است.":"اجرای کد غیرفعال است: "+c.reason;
 }
 
+
+/* Sequential manual multi-agent workflows */
+function renderWorkflow(workflow){
+ activeWorkflowId=workflow.id;
+ $("workflow-load-id").value=workflow.id;
+ $("workflow-status").textContent=`گردش‌کار #${workflow.id} · وظیفه #${workflow.task_id} · وضعیت: ${workflow.status}`;
+ $("workflow-steps").innerHTML=workflow.steps.map(step=>`
+  <div class="task-item"><div><h3>${Number(step.sequence)}. ${esc(step.agent_name)}</h3>
+   <span class="status ${esc(step.status)}">${esc(statusText(step.status))}</span></div>
+   <span>${step.status==="completed"?"پاسخ ثبت شده":step.status==="awaiting_input"?"مرحله جاری":"در صف"}</span></div>`).join("");
+ const current=workflow.steps.find(step=>step.status==="awaiting_input");
+ $("workflow-prompt").value=current?.prompt||"";
+ if(current){$("workflow-response").value="";$("submit-workflow-response").disabled=false;$("submit-workflow-response").textContent=`ثبت پاسخ ${current.agent_name} و رفتن به مرحله بعد`;}
+ else{$("submit-workflow-response").disabled=true;$("submit-workflow-response").textContent="گردش‌کار تکمیل شده است";}
+}
+async function createWorkflow(e){
+ e.preventDefault();const button=e.submitter;button.disabled=true;
+ try{
+  const taskId=Number($("workflow-task-id").value);
+  const agentNames=$("workflow-agents").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const result=await apiRequest(`${API}/workflows`,{method:"POST",body:JSON.stringify({task_id:taskId,agent_names:agentNames})});
+  renderWorkflow(result);notify(`گردش‌کار #${result.id} ایجاد شد. Prompt ایجنت اول آماده است.`);
+ }catch(err){notify(err.message);}finally{button.disabled=false;}
+}
+async function loadWorkflow(){
+ const id=Number($("workflow-load-id").value);
+ if(!Number.isInteger(id)||id<=0)return notify("شناسه گردش‌کار معتبر نیست.");
+ try{const result=await apiRequest(`${API}/workflows/${id}`);renderWorkflow(result);}
+ catch(err){notify(err.message);}
+}
+async function submitWorkflowResponse(){
+ if(!activeWorkflowId)return notify("ابتدا یک گردش‌کار بارگذاری کن.");
+ const response=$("workflow-response").value.trim();
+ if(!response)return notify("پاسخ مدل ابری خالی است.");
+ const button=$("submit-workflow-response");button.disabled=true;
+ try{
+  const result=await apiRequest(`${API}/workflows/${activeWorkflowId}/response`,{method:"POST",body:JSON.stringify({response})});
+  renderWorkflow(result);
+  notify(result.status==="completed"?"تمام مراحل گردش‌کار تکمیل شدند.":"پاسخ ثبت شد؛ Prompt ایجنت بعدی آماده است.");
+ }catch(err){notify(err.message);button.disabled=false;}
+}
+
 /* Event handlers */
 $("task-form").addEventListener("submit",createTask);
+$("workflow-form").addEventListener("submit",createWorkflow);
+$("load-workflow").addEventListener("click",loadWorkflow);
+$("submit-workflow-response").addEventListener("click",submitWorkflowResponse);
+$("copy-workflow-prompt").addEventListener("click",async()=>{const p=$("workflow-prompt").value;if(!p)return notify("Prompt خالی است.");try{await navigator.clipboard.writeText(p);notify("Prompt کپی شد.");}catch{notify("امکان کپی خودکار وجود ندارد.");}});
 $("artifact-form").addEventListener("submit",createArtifact);
 $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
 $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
