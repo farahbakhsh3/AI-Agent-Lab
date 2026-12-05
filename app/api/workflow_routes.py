@@ -15,7 +15,7 @@ workflow_service = MultiAgentWorkflowService(agent_registry)
 
 class WorkflowCreate(BaseModel):
     task_id: int = Field(gt=0)
-    agent_names: list[str] = Field(min_length=2, max_length=8)
+    agent_names: list[str]
 
 
 class WorkflowResponse(BaseModel):
