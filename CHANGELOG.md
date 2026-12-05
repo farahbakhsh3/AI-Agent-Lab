@@ -73,8 +73,8 @@ The following milestones summarize the project's implementation sequence. They a
 | 8-B | Windows-native execution security foundation and fail-closed policy | Foundation/documentation completed; sandbox not implemented |
 | 9 | Git inspection, snapshots, backup, and restore | Merged in PR #5 |
 | 10 | Stronger approval, audit, and security controls | In progress in PR #6 |
-| 11 | Multi-model/provider integrations and advanced multi-agent workflows | Planned |
-| 12 | Skills, tools, plugins, MCP, and broader integrations | Planned |
+| 11 | Sequential manual multi-agent orchestration | In progress in PR #7 |
+| 12 | Free cloud model adapters, tools, plugins, MCP, and broader integrations | Planned |
 
 ## Important behavior and compatibility notes
 
