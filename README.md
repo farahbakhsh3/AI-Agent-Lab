@@ -4,7 +4,7 @@ A modular, self-hosted AI-agent workspace built with **Python 3.12, FastAPI, SQL
 
 AI Agent Lab is designed to manage agent definitions, prepare tasks, preserve reusable project knowledge, review AI-generated files, and manage workspace changes. Its primary operating mode is a **Manual Cloud Bridge**: the application prepares a structured prompt, the user sends it to a cloud AI service (for example, ChatGPT Free) outside the application, and then pastes the response back. This keeps the core workflow independent of paid API access and avoids requiring a local language model.
 
-> **Project status:** Active development. The repository currently contains the implemented foundation through code-artifact review and the workspace backup/Git-inspection work in pull request [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5). Pull request #5 is not yet merged into the default branch. Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
+> **Project status:** Active development. The repository currently contains the implemented foundation through code-artifact review and the workspace backup/Git-inspection work (merged in PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)). Stage 10 audit logging and security hardening are in development. Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
 
 ---
 
@@ -61,7 +61,7 @@ The zero-cost objective applies to the core workflow: Manual Cloud Bridge does n
 
 ## Current capabilities
 
-The table describes the repository state represented by the current development branch. Items marked **PR #5** are proposed changes and are not part of the default branch until that pull request is merged.
+The table describes the repository state represented by the current development branch. Items marked **Stage 10** are in the current development branch and are not part of the default branch until the pull request is merged.
 
 | Area | Current status | Details |
 |---|---|---|
@@ -74,8 +74,8 @@ The table describes the repository state represented by the current development 
 | Filesystem manager | Implemented | Workspace-confined text file and directory operations with path validation and permissions |
 | Code artifact workflow | Implemented | Import, preview, approve/reject, and save generated files |
 | Code execution | **Disabled** | Fail-closed capability policy; no generated code is launched |
-| Git status and diff | PR #5 | Read-only workspace-scoped inspection |
-| Snapshot backup and restore | PR #5 | UTF-8 text snapshots, hash verification, safety snapshot before restore |
+| Git status and diff | Implemented | Read-only workspace-scoped inspection |
+| Snapshot backup and restore | Implemented | UTF-8 text snapshots, hash verification, safety snapshot before restore |
 | Full Git workflow | Not implemented | No application-driven stage, commit, branch, checkout, reset, or push |
 | Windows execution sandbox | Planned | Requires OS-level isolation and adversarial validation |
 | Model/API adapters | Not implemented | Core workflow currently uses Manual Cloud Bridge |
@@ -272,7 +272,7 @@ These endpoints are present in the PR #5 development branch and become part of t
 | GET | `/api/v1/backups` | List recent snapshots |
 | POST | `/api/v1/backups/{snapshot_id}/restore` | Restore a snapshot with explicit confirmation |
 | GET | `/api/v1/git/status` | Read-only branch and workspace status |
-| GET | `/api/v1/git/diff` | Read-only diff for tracked workspace files |
+| GET | `/api/v1/git/diff` | Read-only diff for tracked workspace files |\n\n### Audit log (Stage 10)\n\n| Method | Endpoint | Purpose |\n|---|---|---|\n| GET | `/api/v1/audit-events` | Read audit events; supports bounded pagination and event/entity filters |\n\nThe audit log records successful code-artifact create/import/approve/reject/save actions and backup create/restore actions. Records are append-only through the exposed API; no update/delete endpoint is provided. Event details intentionally omit source contents and secrets. Because user authentication is not implemented, the actor field is `local_user_unverified`: it identifies the local UI/API context, **not a verified human identity**.
 
 ## Workspace and filesystem boundaries
 
@@ -323,7 +323,7 @@ The design does not require Docker or WSL2.
 
 ## Backups, restore, and Git inspection
 
-The PR #5 implementation provides:
+The merged PR #5 implementation provides:
 
 - Snapshots of supported UTF-8 text files stored outside Workspace under `data/backups/`.
 - SQLite metadata including path, size, reason, timestamp, and SHA-256.
@@ -401,14 +401,14 @@ The roadmap is intentionally incremental:
 - [x] Workspace-confined filesystem manager and permission checks.
 - [x] Code artifact import, review, approval, rejection, and save workflow.
 - [x] Fail-closed execution policy (execution remains disabled).
-- [ ] Merge and validate workspace Git inspection, snapshots, and restore (PR #5).
+- [x] Merge workspace Git inspection, snapshots, and restore (PR #5).
 - [ ] Improve Git diff support for untracked files without exposing unsafe Git operations.
 - [ ] Add backup retention, cleanup, and operational recovery controls.
 - [ ] Implement and adversarially validate Windows-native execution isolation; only then consider enabling execution.
 - [ ] Add optional free-only model/provider adapters with hard quota limits and no paid fallback.
 - [ ] Expand orchestration into genuine multi-agent workflows.
 - [ ] Add tools, skills, plugins, and MCP integrations.
-- [ ] Add stronger user authentication, authorization, audit, and deployment hardening.
+- [ ] Add stronger user authentication, authorization, and deployment hardening.\n- [ ] Expand audit coverage to all sensitive operations and failure events.
 
 Roadmap checkboxes describe current project status, not promises or release dates.
 
