@@ -10,6 +10,7 @@
  <nav>
   <button class="nav-item active" data-section="dashboard">▦ داشبورد</button>
   <button class="nav-item" data-section="tasks">☷ وظایف</button>
+  <button class="nav-item" data-section="workflows">⇢ گردش‌کار چندایجنتی</button>
   <button class="nav-item" data-section="agents">◈ ایجنت‌ها</button>
   <button class="nav-item" data-section="memory">▤ حافظه</button>
   <button class="nav-item" data-section="code">⌘ کد و فایل‌ها</button>
@@ -37,6 +38,26 @@
  <div class="panel"><div class="panel-header"><h2>آخرین وظایف</h2><button class="secondary-button" id="refresh-dashboard" type="button">بروزرسانی</button></div><div id="recent-tasks" class="task-list">هنوز وظیفه‌ای ثبت نشده است.</div></div>
 </section>
 
+
+<section id="workflows-section" class="section hidden">
+ <div class="panel">
+  <div class="panel-header"><div><h2>شروع گردش‌کار چندایجنتی</h2><p class="panel-description">ایجنت‌ها به‌ترتیب کار می‌کنند. در هر مرحله Prompt را به یک مدل ابری رایگان بده و پاسخ را برگردان.</p></div></div>
+  <form id="workflow-form">
+   <label for="workflow-task-id">شناسه وظیفه موجود</label><input id="workflow-task-id" type="number" min="1" step="1" required placeholder="مثلاً 12">
+   <label for="workflow-agents">ترتیب ایجنت‌ها (با کاما جدا کن)</label><input id="workflow-agents" value="Planner,Architect,Developer" maxlength="800" required>
+   <p class="panel-description">حداقل ۲ و حداکثر ۸ ایجنت؛ نام‌ها باید دقیقاً با نام ایجنت‌های ثبت‌شده برابر باشند.</p>
+   <button class="primary-button" type="submit">ایجاد گردش‌کار</button>
+  </form>
+ </div>
+ <div class="panel">
+  <div class="panel-header"><div><h2>مرحله جاری</h2><p id="workflow-status" class="panel-description">هنوز گردش‌کاری انتخاب نشده است.</p></div><div class="form-actions"><label for="workflow-load-id">شناسه گردش‌کار</label><input id="workflow-load-id" type="number" min="1" step="1" placeholder="ID"><button class="secondary-button" id="load-workflow" type="button">بارگذاری</button></div></div>
+  <div id="workflow-steps" class="task-list"></div>
+  <label for="workflow-prompt">Prompt ایجنت جاری</label><textarea id="workflow-prompt" rows="12" readonly></textarea>
+  <div class="form-actions"><button class="secondary-button" id="copy-workflow-prompt" type="button">کپی Prompt</button></div>
+  <label for="workflow-response">پاسخ مدل ابری</label><textarea id="workflow-response" rows="10" placeholder="پاسخ کامل مدل را اینجا قرار بده..."></textarea>
+  <button class="primary-button" id="submit-workflow-response" type="button" disabled>ثبت پاسخ و رفتن به ایجنت بعدی</button>
+ </div>
+</section>
 <section id="tasks-section" class="section hidden"><div class="panel"><div class="panel-header"><h2>مدیریت وظایف</h2><button class="secondary-button" id="refresh-tasks" type="button">بروزرسانی</button></div><div id="all-tasks" class="task-list"></div></div></section>
 <section id="agents-section" class="section hidden"><div class="panel"><div class="panel-header"><h2>ایجنت‌های ثبت‌شده</h2></div><div id="agents-list" class="agents-grid"></div></div></section>
 
