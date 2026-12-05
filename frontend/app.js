@@ -269,6 +269,7 @@ function renderWorkflow(workflow){
    <span>${step.status==="completed"?"پاسخ ثبت شده":step.status==="awaiting_input"?"مرحله جاری":"در صف"}</span></div>`).join("");
  const current=workflow.steps.find(step=>step.status==="awaiting_input");
  $("workflow-prompt").value=current?.prompt||"";
+ $("run-workflow-groq").disabled=!current;
  if(current){$("workflow-response").value="";$("submit-workflow-response").disabled=false;$("submit-workflow-response").textContent=`ثبت پاسخ ${current.agent_name} و رفتن به مرحله بعد`;}
  else{$("submit-workflow-response").disabled=true;$("submit-workflow-response").textContent="گردش‌کار تکمیل شده است";}
 }
@@ -287,6 +288,24 @@ async function loadWorkflow(){
  try{const result=await apiRequest(`${API}/workflows/${id}`);renderWorkflow(result);}
  catch(err){notify(err.message);}
 }
+async function loadGroqStatus(){
+ try{
+  const s=await apiRequest(API+"/providers/groq/status");
+  $("groq-status").textContent=s.configured?"Groq آماده است · مدل پیش‌فرض: "+s.default_model:"کلید API تنظیم نشده است؛ متغیر GROQ_API_KEY را در محیط اجرا تنظیم کن.";
+  $("run-workflow-groq").disabled=!s.configured||!$("workflow-prompt").value;
+ }catch(err){$("groq-status").textContent="خطا در بررسی Groq: "+err.message;}
+}
+async function runWorkflowWithGroq(){
+ const prompt=$("workflow-prompt").value;
+ if(!prompt)return notify("Prompt مرحله جاری خالی است.");
+ const button=$("run-workflow-groq");button.disabled=true;
+ try{
+  const result=await apiRequest(API+"/providers/groq/generate",{method:"POST",body:JSON.stringify({prompt,model:$("groq-model").value})});
+  $("workflow-response").value=result.response;
+  notify("پاسخ از Groq دریافت شد ("+result.model+"). آن را بررسی و سپس ثبت کن.");
+ }catch(err){notify(err.message);}
+ finally{button.disabled=!prompt;}
+}
 async function submitWorkflowResponse(){
  if(!activeWorkflowId)return notify("ابتدا یک گردش‌کار بارگذاری کن.");
  const response=$("workflow-response").value.trim();
@@ -304,6 +323,7 @@ $("task-form").addEventListener("submit",createTask);
 $("workflow-form").addEventListener("submit",createWorkflow);
 $("load-workflow").addEventListener("click",loadWorkflow);
 $("submit-workflow-response").addEventListener("click",submitWorkflowResponse);
+$("run-workflow-groq").addEventListener("click",runWorkflowWithGroq);
 $("copy-workflow-prompt").addEventListener("click",async()=>{const p=$("workflow-prompt").value;if(!p)return notify("Prompt خالی است.");try{await navigator.clipboard.writeText(p);notify("Prompt کپی شد.");}catch{notify("امکان کپی خودکار وجود ندارد.");}});
 $("artifact-form").addEventListener("submit",createArtifact);
 $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
@@ -344,3 +364,5 @@ async function initialize(){
  catch(e){notify(e.message);}
 }
 initialize();
+
+loadGroqStatus();
