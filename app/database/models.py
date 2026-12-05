@@ -88,3 +88,15 @@ class MemoryEntry(Base):
     tags = Column(Text, default="")
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+
+class AuditEvent(Base):
+    """Append-only record of security-relevant application actions."""
+    __tablename__ = "audit_events"
+    id = Column(Integer, primary_key=True, index=True)
+    event_type = Column(String(80), nullable=False, index=True)
+    entity_type = Column(String(50), nullable=False, index=True)
+    entity_id = Column(String(80), nullable=True, index=True)
+    actor = Column(String(80), nullable=False, default="local_user_unverified")
+    details_json = Column(Text, nullable=False, default="{}")
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)

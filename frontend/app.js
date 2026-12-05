@@ -243,9 +243,10 @@ async function previewArtifact(id){
 async function changeArtifactState(id,action){
  const labels={approve:"تأیید",reject:"رد",save:"ذخیره"};
  if(action==="save"&&!confirm("فایل تأییدشده در Workspace ایجاد شود؟ فایل موجود بازنویسی نخواهد شد."))return;
- if(action==="approve"&&!confirm("این محتوا را بررسی کرده‌ای و ذخیره آن در Workspace را تأیید می‌کنی؟"))return;
+ if(action==="approve"&&!confirm("این محتوا را بررسی کرده‌ای و تأیید می‌کنی؟"))return;
+ if(action==="reject"&&!confirm("این پیش‌نویس را رد می‌کنی؟"))return;
  try{
-  await apiRequest(`${API}/code-artifacts/${id}/${action}`,{method:"POST"});
+  await apiRequest(`${API}/code-artifacts/${id}/${action}`,{method:"POST",body:JSON.stringify({confirm:true})});
   notify(`عملیات «${labels[action]}» انجام شد.`);
   await loadCodeArtifacts();await previewArtifact(id);
  }catch(err){notify(err.message);}

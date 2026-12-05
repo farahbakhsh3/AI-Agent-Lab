@@ -13,6 +13,7 @@ from app.api.routes import router
 from app.api.memory_routes import router as memory_router
 from app.api.code_artifact_routes import router as code_artifact_router
 from app.api.backup_routes import router as backup_router
+from app.api.audit_routes import router as audit_router
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -31,6 +32,7 @@ app.include_router(router, prefix="/api/v1", tags=["AI Agent Lab"])
 app.include_router(memory_router, prefix="/api/v1", tags=["Memory"])
 app.include_router(code_artifact_router, prefix="/api/v1", tags=["Code Artifacts and Execution"])
 app.include_router(backup_router, prefix="/api/v1", tags=["Backups and Git"])
+app.include_router(audit_router, prefix="/api/v1", tags=["Audit Log"])
 
 
 @app.get("/")
