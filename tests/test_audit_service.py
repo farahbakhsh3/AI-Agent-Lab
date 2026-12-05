@@ -36,6 +36,13 @@ class AuditServiceTests(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["id"], first["id"])
 
+    def test_rejects_unapproved_detail_fields(self):
+        with self.assertRaises(ValueError):
+            AuditService.record(
+                self.session, event_type="test.event", entity_type="test",
+                details={"secret": "must-not-be-recorded"},
+            )
+
     def test_rejects_oversized_details(self):
         with self.assertRaises(ValueError):
             AuditService.record(
