@@ -4,4 +4,3 @@ pydantic
 sqlalchemy
 pytest
 httpx
-httpx
