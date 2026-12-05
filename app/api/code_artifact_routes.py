@@ -14,6 +14,10 @@ artifact_service = CodeArtifactService.create_default()
 execution_policy = ExecutionPolicy()
 
 
+class ArtifactActionRequest(BaseModel):
+    confirm: bool = False
+
+
 class CodeArtifactCreate(BaseModel):
     relative_path: str = Field(min_length=1, max_length=500)
     content: str = Field(min_length=1, max_length=2 * 1024 * 1024)
@@ -60,7 +64,9 @@ def get_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[s
 
 
 @router.post('/code-artifacts/{artifact_id}/approve')
-def approve_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+def approve_code_artifact(artifact_id: int, request: ArtifactActionRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    if not request.confirm:
+        raise HTTPException(status_code=400, detail="Explicit confirmation is required to approve an artifact.")
     try:
         result = artifact_service.approve(db, artifact_id)
         AuditService.record(db, event_type="artifact.approved", entity_type="code_artifact", entity_id=artifact_id, details={"path": result["relative_path"], "sha256": result["sha256"]})
@@ -70,7 +76,9 @@ def approve_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> di
 
 
 @router.post('/code-artifacts/{artifact_id}/reject')
-def reject_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+def reject_code_artifact(artifact_id: int, request: ArtifactActionRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    if not request.confirm:
+        raise HTTPException(status_code=400, detail="Explicit confirmation is required to reject an artifact.")
     try:
         result = artifact_service.reject(db, artifact_id)
         AuditService.record(db, event_type="artifact.rejected", entity_type="code_artifact", entity_id=artifact_id)
@@ -80,7 +88,9 @@ def reject_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dic
 
 
 @router.post('/code-artifacts/{artifact_id}/save')
-def save_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+def save_code_artifact(artifact_id: int, request: ArtifactActionRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    if not request.confirm:
+        raise HTTPException(status_code=400, detail="Explicit confirmation is required to save an artifact.")
     try:
         result = artifact_service.save(db, artifact_id)
         AuditService.record(db, event_type="artifact.saved", entity_type="code_artifact", entity_id=artifact_id, details={"path": result["relative_path"], "sha256": result["sha256"]})
