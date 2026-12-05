@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.backup_service import BackupError, BackupService
+from app.core.audit_service import AuditService
 from app.core.filesystem_permissions import FilesystemPermission, PermissionManager
 from app.core.filesystem_service import FileSystemService
 from app.core.git_service import GitService, GitServiceError
@@ -32,7 +33,9 @@ class RestoreRequest(BaseModel):
 @router.post("/backups", status_code=201)
 def create_backup(request: SnapshotRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return backup_service.create_snapshot(db, request.relative_path, reason=request.reason)
+        result = backup_service.create_snapshot(db, request.relative_path, reason=request.reason)
+        AuditService.record(db, event_type="backup.created", entity_type="backup_snapshot", entity_id=result["id"], details={"path": result["relative_path"], "sha256": result["sha256"], "size": result["size"]})
+        return result
     except BackupError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -45,7 +48,9 @@ def list_backups(relative_path: str | None = Query(default=None, max_length=500)
 @router.post("/backups/{snapshot_id}/restore")
 def restore_backup(snapshot_id: int, request: RestoreRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return backup_service.restore(db, snapshot_id, confirm=request.confirm)
+        result = backup_service.restore(db, snapshot_id, confirm=request.confirm)
+        AuditService.record(db, event_type="backup.restored", entity_type="backup_snapshot", entity_id=snapshot_id, details={"path": result["file"].get("path", ""), "safety_snapshot_id": (result.get("safety_snapshot") or {}).get("id")})
+        return result
     except BackupError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
