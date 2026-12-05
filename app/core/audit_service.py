@@ -9,6 +9,10 @@ from app.database.models import AuditEvent
 class AuditService:
     """Append and query audit events. Event details must never contain secrets or file contents."""
 
+    ALLOWED_DETAIL_KEYS = {
+        "path", "sha256", "size", "count", "artifact_ids", "safety_snapshot_id"
+    }
+
     @staticmethod
     def record(
         db: Session,
@@ -23,7 +27,9 @@ class AuditService:
         if not entity_type or len(entity_type) > 50:
             raise ValueError("Invalid audit entity type.")
         safe_details = details or {}
-        encoded = json.dumps(safe_details, ensure_ascii=False, sort_keys=True, default=str)
+        if not isinstance(safe_details, dict) or set(safe_details) - AuditService.ALLOWED_DETAIL_KEYS:
+            raise ValueError("Audit details contain unsupported fields.")
+        encoded = json.dumps(safe_details, ensure_ascii=False, sort_keys=True)
         if len(encoded.encode("utf-8")) > 4000:
             raise ValueError("Audit details exceed the maximum size.")
         event = AuditEvent(
