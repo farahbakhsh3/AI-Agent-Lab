@@ -76,6 +76,7 @@ The table describes the repository state represented by the current development 
 | Code execution | **Disabled** | Fail-closed capability policy; no generated code is launched |
 | Git status and diff | Implemented | Read-only workspace-scoped inspection |
 | Snapshot backup and restore | Implemented | UTF-8 text snapshots, hash verification, safety snapshot before restore |
+| Audit log | Stage 10 | Append-only event records for selected artifact and backup actions; actor is not authenticated |
 | Full Git workflow | Not implemented | No application-driven stage, commit, branch, checkout, reset, or push |
 | Windows execution sandbox | Planned | Requires OS-level isolation and adversarial validation |
 | Model/API adapters | Not implemented | Core workflow currently uses Manual Cloud Bridge |
@@ -161,6 +162,7 @@ Important documentation:
 - [Windows execution security plan](docs/WINDOWS_EXECUTION_SECURITY.md)
 - [Workspace backup and Git inspection](docs/WORKSPACE_BACKUP_GIT.md)
 - [Workspace history](docs/WORKSPACE_HISTORY.md)
+- [Audit log and security notes](docs/AUDIT_LOG_SECURITY.md)
 
 ## Requirements
 
