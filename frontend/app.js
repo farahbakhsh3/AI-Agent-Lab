@@ -1,5 +1,5 @@
 const API="/api/v1";
-let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null;
+let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,groqConfigured=false;
 const $=id=>document.getElementById(id);
 
 async function apiRequest(url,options={}){
@@ -269,7 +269,7 @@ function renderWorkflow(workflow){
    <span>${step.status==="completed"?"پاسخ ثبت شده":step.status==="awaiting_input"?"مرحله جاری":"در صف"}</span></div>`).join("");
  const current=workflow.steps.find(step=>step.status==="awaiting_input");
  $("workflow-prompt").value=current?.prompt||"";
- $("run-workflow-groq").disabled=!current;
+ $("run-workflow-groq").disabled=!current||!groqConfigured;
  if(current){$("workflow-response").value="";$("submit-workflow-response").disabled=false;$("submit-workflow-response").textContent=`ثبت پاسخ ${current.agent_name} و رفتن به مرحله بعد`;}
  else{$("submit-workflow-response").disabled=true;$("submit-workflow-response").textContent="گردش‌کار تکمیل شده است";}
 }
@@ -291,8 +291,9 @@ async function loadWorkflow(){
 async function loadGroqStatus(){
  try{
   const s=await apiRequest(API+"/providers/groq/status");
+  groqConfigured=s.configured;
   $("groq-status").textContent=s.configured?"Groq آماده است · مدل پیش‌فرض: "+s.default_model:"کلید API تنظیم نشده است؛ متغیر GROQ_API_KEY را در محیط اجرا تنظیم کن.";
-  $("run-workflow-groq").disabled=!s.configured||!$("workflow-prompt").value;
+  $("run-workflow-groq").disabled=!groqConfigured||!$("workflow-prompt").value;
  }catch(err){$("groq-status").textContent="خطا در بررسی Groq: "+err.message;}
 }
 async function runWorkflowWithGroq(){
@@ -304,7 +305,7 @@ async function runWorkflowWithGroq(){
   $("workflow-response").value=result.response;
   notify("پاسخ از Groq دریافت شد ("+result.model+"). آن را بررسی و سپس ثبت کن.");
  }catch(err){notify(err.message);}
- finally{button.disabled=!prompt;}
+ finally{button.disabled=!prompt||!groqConfigured;}
 }
 async function submitWorkflowResponse(){
  if(!activeWorkflowId)return notify("ابتدا یک گردش‌کار بارگذاری کن.");
