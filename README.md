@@ -4,7 +4,7 @@ A modular, self-hosted AI-agent workspace built with **Python 3.12, FastAPI, SQL
 
 AI Agent Lab is designed to manage agent definitions, prepare tasks, preserve reusable project knowledge, review AI-generated files, and manage workspace changes. Its primary operating mode is a **Manual Cloud Bridge**: the application prepares a structured prompt, the user sends it to a cloud AI service (for example, ChatGPT Free) outside the application, and then pastes the response back. This keeps the core workflow independent of paid API access and avoids requiring a local language model.
 
-> **Project status:** Active development. The repository currently contains the implemented foundation through code-artifact review and the workspace backup/Git-inspection work (merged in PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)). Stage 10 audit logging and security hardening are in development. Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
+> **Project status:** Active development. The repository currently contains the implemented foundation through code-artifact review and the workspace backup/Git-inspection work (merged in PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)). Stage 10 audit logging is merged; Stage 11 sequential manual multi-agent workflows are in development. Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
 
 ---
 
@@ -61,7 +61,7 @@ The zero-cost objective applies to the core workflow: Manual Cloud Bridge does n
 
 ## Current capabilities
 
-The table describes the repository state represented by the current development branch. Items marked **Stage 10** are in the current development branch and are not part of the default branch until the pull request is merged.
+The table describes the repository state represented by the current development branch. Items marked **Stage 11** are in the current development branch and are not part of the default branch until the pull request is merged.
 
 | Area | Current status | Details |
 |---|---|---|
@@ -163,6 +163,7 @@ Important documentation:
 - [Workspace backup and Git inspection](docs/WORKSPACE_BACKUP_GIT.md)
 - [Workspace history](docs/WORKSPACE_HISTORY.md)
 - [Audit log and security notes](docs/AUDIT_LOG_SECURITY.md)
+- [Multi-agent workflows](docs/MULTI_AGENT_WORKFLOWS.md)
 
 ## Requirements
 
@@ -279,6 +280,16 @@ Memory scopes: `global`, `project`, and `agent`. Retrieval is currently a simple
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/v1/audit-events` | Read audit events; supports bounded pagination and event/entity filters |
+
+### Multi-agent workflows (Stage 11)
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/workflows` | Start a sequential workflow for an existing task with 2–8 unique registered agents |
+| GET | `/api/v1/workflows/{workflow_id}` | Retrieve workflow state, ordered steps, prompts, and submitted responses |
+| POST | `/api/v1/workflows/{workflow_id}/response` | Submit the current agent response and prepare the next agent prompt |
+
+The workflow uses the Manual Cloud Bridge. It does not call external model APIs or run agents autonomously. Each response is supplied by the user after using a cloud assistant. Previous step outputs are included as untrusted context for the next agent.
 
 The audit log records successful code-artifact create/import/approve/reject/save actions and backup create/restore actions. Records are append-only through the exposed API; no update/delete endpoint is provided. Event details intentionally omit source contents and secrets. Because user authentication is not implemented, the actor field is `local_user_unverified`: it identifies the local UI/API context, **not a verified human identity**.
 
@@ -414,7 +425,7 @@ The roadmap is intentionally incremental:
 - [ ] Add backup retention, cleanup, and operational recovery controls.
 - [ ] Implement and adversarially validate Windows-native execution isolation; only then consider enabling execution.
 - [ ] Add optional free-only model/provider adapters with hard quota limits and no paid fallback.
-- [ ] Expand orchestration into genuine multi-agent workflows.
+- [ ] Add dynamic planning, delegation, and multi-model orchestration beyond the current sequential manual workflow.
 - [ ] Add tools, skills, plugins, and MCP integrations.
 - [ ] Add stronger user authentication, authorization, and deployment hardening.
 - [ ] Expand audit coverage to all sensitive operations and failure events.
