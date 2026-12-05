@@ -53,6 +53,16 @@
   <div class="panel-header"><div><h2>مرحله جاری</h2><p id="workflow-status" class="panel-description">هنوز گردش‌کاری انتخاب نشده است.</p></div><div class="form-actions"><label for="workflow-load-id">شناسه گردش‌کار</label><input id="workflow-load-id" type="number" min="1" step="1" placeholder="ID"><button class="secondary-button" id="load-workflow" type="button">بارگذاری</button></div></div>
   <div id="workflow-steps" class="task-list"></div>
   <label for="workflow-prompt">Prompt ایجنت جاری</label><textarea id="workflow-prompt" rows="12" readonly></textarea>
+  <div class="form-actions">
+   <label for="groq-model">مدل ابری رایگان</label>
+   <select id="groq-model">
+    <option value="openai/gpt-oss-20b">GPT-OSS 20B</option>
+    <option value="openai/gpt-oss-120b">GPT-OSS 120B</option>
+    <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (Preview)</option>
+   </select>
+   <button class="secondary-button" id="run-workflow-groq" type="button" disabled>اجرای Prompt با Groq</button>
+   <span id="groq-status" class="panel-description">در حال بررسی اتصال Groq...</span>
+  </div>
   <div class="form-actions"><button class="secondary-button" id="copy-workflow-prompt" type="button">کپی Prompt</button></div>
   <label for="workflow-response">پاسخ مدل ابری</label><textarea id="workflow-response" rows="10" placeholder="پاسخ کامل مدل را اینجا قرار بده..."></textarea>
   <button class="primary-button" id="submit-workflow-response" type="button" disabled>ثبت پاسخ و رفتن به ایجنت بعدی</button>
