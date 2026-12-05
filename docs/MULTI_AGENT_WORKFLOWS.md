@@ -60,6 +60,23 @@ Each subsequent agent receives prior step outputs in its prompt context. These o
 
 Relevant saved memory is also retrieved for the current agent.
 
+## Optional direct Groq handoff
+
+The workflow screen can send the current step prompt to Groq when `GROQ_API_KEY` is configured. The generated response is placed in the response editor; the user must review it and explicitly submit it before the workflow advances.
+
+Set the environment variables before starting the application:
+
+PowerShell:
+```powershell
+$env:GROQ_API_KEY = "your-key"
+$env:GROQ_MODEL = "openai/gpt-oss-20b"
+python -m uvicorn app.main:app --reload
+```
+
+The adapter accepts only these model IDs: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `qwen/qwen3.8-27b`. This is a provider-side free-plan model allowlist, not a guarantee that a provider account has not been upgraded to a billable tier. Keep the Groq account on its Free plan and do not add a payment method or upgrade it if zero spend is mandatory.
+
+The adapter does not retry, switch models, or fall back to another provider. A 429 quota response is returned as an error and the workflow remains waiting for the user. The API key is read from the process environment and is never stored in SQLite or returned by the status endpoint.
+
 ## Limits and safety
 
 - 2–8 agents per workflow.
