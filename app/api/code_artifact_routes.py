@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.code_artifact_service import CodeArtifactError, CodeArtifactService
+from app.core.audit_service import AuditService
 from app.core.execution_policy import ExecutionPolicy
 from app.database.db import get_db
 
@@ -28,7 +29,9 @@ def _raise_artifact_error(exc: CodeArtifactError) -> None:
 @router.post('/code-artifacts', status_code=201)
 def create_code_artifact(request: CodeArtifactCreate, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return artifact_service.create_draft(db, relative_path=request.relative_path, content=request.content, language=request.language, task_id=request.task_id)
+        result = artifact_service.create_draft(db, relative_path=request.relative_path, content=request.content, language=request.language, task_id=request.task_id)
+        AuditService.record(db, event_type="artifact.created", entity_type="code_artifact", entity_id=result["id"], details={"path": result["relative_path"], "sha256": result["sha256"]})
+        return result
     except CodeArtifactError as exc:
         _raise_artifact_error(exc)
 
@@ -36,7 +39,9 @@ def create_code_artifact(request: CodeArtifactCreate, db: Session = Depends(get_
 @router.post('/code-artifacts/import-task/{task_id}')
 def import_task_code_artifacts(task_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return artifact_service.import_task_response(db, task_id)
+        result = artifact_service.import_task_response(db, task_id)
+        AuditService.record(db, event_type="artifact.imported", entity_type="task", entity_id=task_id, details={"count": result["count"], "artifact_ids": [item["id"] for item in result["artifacts"]]})
+        return result
     except CodeArtifactError as exc:
         _raise_artifact_error(exc)
 
@@ -57,7 +62,9 @@ def get_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[s
 @router.post('/code-artifacts/{artifact_id}/approve')
 def approve_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return artifact_service.approve(db, artifact_id)
+        result = artifact_service.approve(db, artifact_id)
+        AuditService.record(db, event_type="artifact.approved", entity_type="code_artifact", entity_id=artifact_id, details={"path": result["relative_path"], "sha256": result["sha256"]})
+        return result
     except CodeArtifactError as exc:
         _raise_artifact_error(exc)
 
@@ -65,7 +72,9 @@ def approve_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> di
 @router.post('/code-artifacts/{artifact_id}/reject')
 def reject_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return artifact_service.reject(db, artifact_id)
+        result = artifact_service.reject(db, artifact_id)
+        AuditService.record(db, event_type="artifact.rejected", entity_type="code_artifact", entity_id=artifact_id)
+        return result
     except CodeArtifactError as exc:
         _raise_artifact_error(exc)
 
@@ -73,7 +82,9 @@ def reject_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dic
 @router.post('/code-artifacts/{artifact_id}/save')
 def save_code_artifact(artifact_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     try:
-        return artifact_service.save(db, artifact_id)
+        result = artifact_service.save(db, artifact_id)
+        AuditService.record(db, event_type="artifact.saved", entity_type="code_artifact", entity_id=artifact_id, details={"path": result["relative_path"], "sha256": result["sha256"]})
+        return result
     except CodeArtifactError as exc:
         _raise_artifact_error(exc)
 
