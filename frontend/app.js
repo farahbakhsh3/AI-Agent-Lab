@@ -160,7 +160,7 @@ async function loadGitStatus(){
 async function showGitDiff(){
  const p=$("git-diff-path").value.trim(),q=p?`?path=${encodeURIComponent(p)}`:"";
  const r=await apiRequest(`${API}/git/diff${q}`);
- $("git-diff-output").textContent=r.diff||"تغییر ثبت‌شده‌ای برای نمایش وجود ندارد.";
+ $("git-diff").textContent=r.diff||"تغییر ثبت‌شده‌ای برای نمایش وجود ندارد.";
  if(r.truncated)notify("Diff به سقف ۲۰۰ کیلوبایت محدود شد.");
 }
 async function createBackup(){
@@ -262,7 +262,7 @@ $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
 $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
 $("refresh-git").addEventListener("click",()=>loadGitStatus().catch(e=>notify(e.message)));
-$("show-git-diff").addEventListener("click",()=>showGitDiff().catch(e=>notify(e.message)));
+$("load-git-diff").addEventListener("click",()=>showGitDiff().catch(e=>notify(e.message)));
 $("create-backup").addEventListener("click",createBackup);
 $("refresh-backups").addEventListener("click",()=>loadBackups().catch(e=>notify(e.message)));
 $("memory-scope").addEventListener("change",updateMemoryScopeFields);
@@ -296,55 +296,3 @@ async function initialize(){
  catch(e){notify(e.message);}
 }
 initialize();
-
-
-/* Workspace snapshots and read-only Git inspection */
-async function loadBackups(){
- const items=await apiRequest(`${API}/backups`);
- $("backup-list").innerHTML=items.length?items.map(x=>`
-  <article class="artifact-card">
-   <div><strong>${esc(x.relative_path)}</strong><span class="artifact-status">${esc(x.reason)}</span></div>
-   <small>ID ${Number(x.id)} · ${Number(x.size)} bytes · SHA256 ${esc(x.sha256)} · ${esc(dateText(x.created_at))}</small>
-   <div class="artifact-actions"><button class="danger-button" data-restore-backup="${Number(x.id)}" type="button">بازگردانی این نسخه</button></div>
-  </article>`).join(""):'<div class="empty-state">هنوز Snapshotای ثبت نشده است.</div>';
-}
-async function createBackup(){
- const path=$("backup-path").value.trim();if(!path)return notify("مسیر فایل را وارد کن.");
- const button=$("create-backup");button.disabled=true;
- try{
-  const item=await apiRequest(`${API}/backups`,{method:"POST",body:JSON.stringify({relative_path:path,reason:$("backup-reason").value.trim()||"manual"})});
-  notify(`Snapshot شماره ${item.id} ایجاد شد.`);await loadBackups();
- }catch(err){notify(err.message);}finally{button.disabled=false;}
-}
-async function restoreBackup(id){
- if(!confirm("بازگردانی، محتوای فعلی فایل را جایگزین می‌کند. پیش از آن Snapshot ایمنی از نسخه فعلی گرفته می‌شود. ادامه می‌دهی؟"))return;
- try{
-  const result=await apiRequest(`${API}/backups/${id}/restore`,{method:"POST",body:JSON.stringify({confirm:true})});
-  notify(`بازگردانی انجام شد. Snapshot ایمنی: ${result.safety_snapshot?.id??"ایجاد نشد"}`);await loadBackups();
- }catch(err){notify(err.message);}
-}
-async function loadGitStatus(){
- const result=await apiRequest(`${API}/git/status`);
- $("git-status").textContent=`Branch: ${result.branch||"(detached)"}\nWorkspace changes: ${result.count}\n`+result.workspace_changes.map(x=>`${x.index_status}${x.worktree_status} ${x.path}`).join("\n");
-}
-async function loadGitDiff(){
- const path=$("git-diff-path").value.trim();
- const url=path?`${API}/git/diff?path=${encodeURIComponent(path)}`:`${API}/git/diff`;
- const result=await apiRequest(url);
- $("git-diff").textContent=result.diff||"تغییر قابل نمایش وجود ندارد.";
- if(result.truncated)notify("Diff در ۲۰۰ کیلوبایت محدود شد.");
-}
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{
- if(button.dataset.section==="backups"){
-  loadBackups().catch(err=>notify(err.message));
-  loadGitStatus().catch(err=>notify(err.message));
- }
-}));
-$("create-backup").addEventListener("click",createBackup);
-$("refresh-backups").addEventListener("click",()=>loadBackups().catch(err=>notify(err.message)));
-$("refresh-git").addEventListener("click",()=>loadGitStatus().catch(err=>notify(err.message)));
-$("load-git-diff").addEventListener("click",()=>loadGitDiff().catch(err=>notify(err.message)));
-document.addEventListener("click",event=>{
- const button=event.target.closest("[data-restore-backup]");
- if(button)restoreBackup(Number(button.dataset.restoreBackup));
-});
