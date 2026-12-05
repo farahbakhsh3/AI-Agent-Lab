@@ -262,9 +262,7 @@ Memory scopes: `global`, `project`, and `agent`. Retrieval is currently a simple
 | POST | `/api/v1/code-artifacts/{artifact_id}/save` | Save an approved artifact to Workspace |
 | GET | `/api/v1/execution/capabilities` | Report execution availability (currently disabled) |
 
-### Backups and Git inspection (PR #5)
-
-These endpoints are present in the PR #5 development branch and become part of the default branch only after merge.
+### Backups and Git inspection
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -272,7 +270,15 @@ These endpoints are present in the PR #5 development branch and become part of t
 | GET | `/api/v1/backups` | List recent snapshots |
 | POST | `/api/v1/backups/{snapshot_id}/restore` | Restore a snapshot with explicit confirmation |
 | GET | `/api/v1/git/status` | Read-only branch and workspace status |
-| GET | `/api/v1/git/diff` | Read-only diff for tracked workspace files |\n\n### Audit log (Stage 10)\n\n| Method | Endpoint | Purpose |\n|---|---|---|\n| GET | `/api/v1/audit-events` | Read audit events; supports bounded pagination and event/entity filters |\n\nThe audit log records successful code-artifact create/import/approve/reject/save actions and backup create/restore actions. Records are append-only through the exposed API; no update/delete endpoint is provided. Event details intentionally omit source contents and secrets. Because user authentication is not implemented, the actor field is `local_user_unverified`: it identifies the local UI/API context, **not a verified human identity**.
+| GET | `/api/v1/git/diff` | Read-only diff for tracked workspace files |
+
+### Audit log (Stage 10)
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/audit-events` | Read audit events; supports bounded pagination and event/entity filters |
+
+The audit log records successful code-artifact create/import/approve/reject/save actions and backup create/restore actions. Records are append-only through the exposed API; no update/delete endpoint is provided. Event details intentionally omit source contents and secrets. Because user authentication is not implemented, the actor field is `local_user_unverified`: it identifies the local UI/API context, **not a verified human identity**.
 
 ## Workspace and filesystem boundaries
 
@@ -349,7 +355,7 @@ The default SQLite database is:
 
 `data/ai_agent_lab.db`
 
-It stores application records such as tasks, task executions, memories, code artifacts, and backup metadata. Snapshot file contents are stored separately under `data/backups/` in the PR #5 implementation.
+It stores application records such as tasks, task executions, memories, code artifacts, and backup metadata. Snapshot file contents are stored separately under `data/backups/`.
 
 Back up the database and backup directory together if you need to preserve the application's task history and restore points. Do not commit private project content, credentials, API tokens, or personal data into the repository.
 
@@ -408,7 +414,8 @@ The roadmap is intentionally incremental:
 - [ ] Add optional free-only model/provider adapters with hard quota limits and no paid fallback.
 - [ ] Expand orchestration into genuine multi-agent workflows.
 - [ ] Add tools, skills, plugins, and MCP integrations.
-- [ ] Add stronger user authentication, authorization, and deployment hardening.\n- [ ] Expand audit coverage to all sensitive operations and failure events.
+- [ ] Add stronger user authentication, authorization, and deployment hardening.
+- [ ] Expand audit coverage to all sensitive operations and failure events.
 
 Roadmap checkboxes describe current project status, not promises or release dates.
 
