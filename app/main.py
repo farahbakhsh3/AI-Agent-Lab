@@ -15,6 +15,7 @@ from app.api.code_artifact_routes import router as code_artifact_router
 from app.api.backup_routes import router as backup_router
 from app.api.audit_routes import router as audit_router
 from app.api.workflow_routes import router as workflow_router
+from app.api.provider_routes import router as provider_router
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
@@ -35,6 +36,7 @@ app.include_router(code_artifact_router, prefix="/api/v1", tags=["Code Artifacts
 app.include_router(backup_router, prefix="/api/v1", tags=["Backups and Git"])
 app.include_router(audit_router, prefix="/api/v1", tags=["Audit Log"])
 app.include_router(workflow_router, prefix="/api/v1", tags=["Multi-Agent Workflows"])
+app.include_router(provider_router, prefix="/api/v1", tags=["Cloud Providers"])
 
 
 @app.get("/")

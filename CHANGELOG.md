@@ -38,7 +38,7 @@ The project is under active development and does not yet follow a formal semanti
 - Added the Manual Cloud Bridge for preparing prompts and receiving user-submitted cloud AI responses.
 - Added the FastAPI application, SQLite persistence, and browser-based interface.
 
-## Added in development branch — Stage 10 (PR #6, not yet merged)
+## Added in merged PR #6 — Stage 10
 
 - Added persistent audit events for successful artifact creation/import/approval/rejection/save and backup creation/restore.
 - Added a read-only, paginated audit-event API.
@@ -46,7 +46,7 @@ The project is under active development and does not yet follow a formal semanti
 - Removed the local SQLite database from version control and added ignore rules for runtime databases and backup snapshots.
 - Audit actor attribution remains `local_user_unverified` until real user authentication exists.
 
-## Added in development branch — Stage 11 (not yet merged)
+## Added in merged PR #7 — Stage 11
 
 - Added persistent workflow and ordered step records.
 - Added sequential manual handoffs across 2–8 registered agents.
@@ -55,6 +55,17 @@ The project is under active development and does not yet follow a formal semanti
 - Added a Persian web UI for workflow creation, prompt copying, response submission, and progress display.
 - No external model API calls, paid fallback, local LLM, or code execution were added.
 - Added service tests for sequencing, context propagation, invalid agents, duplicate workflows, and response validation.
+
+## Added in development branch — Stage 12A (Groq provider adapter)
+
+- Added an optional Groq chat-completions adapter using the provider's OpenAI-compatible endpoint.
+- Restricted selectable models to `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `qwen/qwen3.8-27b`.
+- Added provider status and generation endpoints.
+- Added a workflow UI action that fills the current response editor; users must review and explicitly submit the response to advance the workflow.
+- API key is read from `GROQ_API_KEY`; it is not persisted or returned.
+- No automatic retries, model switching, provider fallback, or paid fallback are performed. HTTP 429 is surfaced to the user.
+- Added mocked adapter tests. These tests have not yet been run in the target Windows environment.
+- The application cannot verify the account billing tier; the user must keep the provider account on its Free plan to meet the zero-spend requirement.
 
 ## Development milestones
 
@@ -72,9 +83,11 @@ The following milestones summarize the project's implementation sequence. They a
 | 8-A | Code artifact generation/import, review, approval, and save | Completed |
 | 8-B | Windows-native execution security foundation and fail-closed policy | Foundation/documentation completed; sandbox not implemented |
 | 9 | Git inspection, snapshots, backup, and restore | Merged in PR #5 |
-| 10 | Stronger approval, audit, and security controls | In progress in PR #6 |
-| 11 | Sequential manual multi-agent orchestration | In progress in PR #7 |
-| 12 | Free cloud model adapters, tools, plugins, MCP, and broader integrations | Planned |
+| 10 | Stronger approval, audit, and security controls | Merged in PR #6 |
+| 11 | Sequential manual multi-agent orchestration | Merged in PR #7 |
+| 12A | Initial free cloud model adapter (Groq) | Implemented on development branch; Windows validation pending |
+| 12B | Additional free providers and unified model selection | Planned |
+| 13 | Tools, skills, plugins, and MCP integrations | Planned |
 
 ## Important behavior and compatibility notes
 
