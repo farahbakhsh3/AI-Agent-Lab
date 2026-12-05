@@ -61,10 +61,11 @@ function showSection(name){
  document.querySelectorAll(".section").forEach(s=>s.classList.add("hidden"));
  $(`${name}-section`).classList.remove("hidden");
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
- $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد"})[name]||"AI Agent Lab";
+ $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد",backups:"نسخه‌های پشتیبان و تغییرات"})[name]||"AI Agent Lab";
  $("execution-panel").classList.add("hidden");
  if(name==="memory")loadMemory().catch(e=>notify(e.message));
  if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
+ if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}
 }
 
 /* Memory management */
@@ -149,6 +150,48 @@ async function loadMemory(){
 }
 
 
+
+/* Workspace backups and read-only Git inspection */
+async function loadGitStatus(){
+ const s=await apiRequest(`${API}/git/status`);
+ $("git-status").textContent=`شاخه: ${s.branch||"—"} | تغییرات Workspace: ${s.count}`+
+  (s.workspace_changes.length?" | "+s.workspace_changes.map(x=>`${x.index_status}${x.worktree_status} ${x.path}`).join("، "):" | تغییری ثبت نشده است");
+}
+async function showGitDiff(){
+ const p=$("git-diff-path").value.trim(),q=p?`?path=${encodeURIComponent(p)}`:"";
+ const r=await apiRequest(`${API}/git/diff${q}`);
+ $("git-diff").textContent=r.diff||"تغییر ثبت‌شده‌ای برای نمایش وجود ندارد.";
+ if(r.truncated)notify("Diff به سقف ۲۰۰ کیلوبایت محدود شد.");
+}
+async function createBackup(){
+ const path=$("backup-path").value.trim();
+ if(!path)return notify("مسیر فایل را وارد کن.");
+ const reason=$("backup-reason").value.trim()||"manual";
+ const b=$("create-backup");b.disabled=true;
+ try{
+  const r=await apiRequest(`${API}/backups`,{method:"POST",body:JSON.stringify({relative_path:path,reason})});
+  notify(`Snapshot شماره ${r.id} ایجاد شد.`);await loadBackups();
+ }catch(e){notify(e.message);}finally{b.disabled=false;}
+}
+async function loadBackups(){
+ const items=await apiRequest(`${API}/backups`);
+ if(!items.length){$("backup-list").innerHTML='<div class="empty-state">نسخه پشتیبانی ثبت نشده است.</div>';return;}
+ $("backup-list").innerHTML=items.map(x=>`
+  <article class="artifact-card">
+   <div><strong>${esc(x.relative_path)}</strong><span class="artifact-status">#${Number(x.id)}</span></div>
+   <small>${esc(dateText(x.created_at))} · ${Number(x.size)} بایت · SHA256 ${esc(x.sha256.slice(0,12))}… · ${esc(x.reason)}</small>
+   <div class="artifact-actions"><button class="primary-button" data-backup-restore="${Number(x.id)}" type="button">بازگردانی این نسخه</button></div>
+  </article>`).join("");
+}
+async function restoreBackup(id){
+ if(!confirm("این نسخه جایگزین محتوای فعلی فایل می‌شود. قبل از بازگردانی، نسخه فعلی به‌صورت خودکار Snapshot می‌شود. ادامه می‌دهی؟"))return;
+ try{
+  const r=await apiRequest(`${API}/backups/${id}/restore`,{method:"POST",body:JSON.stringify({confirm:true})});
+  notify(`بازگردانی انجام شد. نسخه ایمنی فعلی: #${r.safety_snapshot.id}`);
+  await loadBackups();await loadGitStatus();
+ }catch(e){notify(e.message);}
+}
+
 /* Code artifact review and approval */
 async function createArtifact(e){
  e.preventDefault();
@@ -218,6 +261,10 @@ $("artifact-form").addEventListener("submit",createArtifact);
 $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
 $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
+$("refresh-git").addEventListener("click",()=>loadGitStatus().catch(e=>notify(e.message)));
+$("load-git-diff").addEventListener("click",()=>showGitDiff().catch(e=>notify(e.message)));
+$("create-backup").addEventListener("click",createBackup);
+$("refresh-backups").addEventListener("click",()=>loadBackups().catch(e=>notify(e.message)));
 $("memory-scope").addEventListener("change",updateMemoryScopeFields);
 $("reset-memory-form").addEventListener("click",resetMemoryForm);
 $("cancel-memory-edit").addEventListener("click",resetMemoryForm);
@@ -237,6 +284,7 @@ document.addEventListener("click",e=>{
  const task=e.target.closest("[data-task-id]");if(task){openTask(Number(task.dataset.taskId)).catch(err=>notify(err.message));return;}
  const edit=e.target.closest("[data-memory-edit]");if(edit){editMemory(Number(edit.dataset.memoryEdit));return;}
  const del=e.target.closest("[data-memory-delete]");if(del){deleteMemory(Number(del.dataset.memoryDelete));return;}
+ const br=e.target.closest("[data-backup-restore]");if(br){restoreBackup(Number(br.dataset.backupRestore));return;}
  const ap=e.target.closest("[data-artifact-preview]");if(ap){previewArtifact(Number(ap.dataset.artifactPreview)).catch(err=>notify(err.message));return;}
  const aa=e.target.closest("[data-artifact-approve]");if(aa){changeArtifactState(Number(aa.dataset.artifactApprove),"approve");return;}
  const ar=e.target.closest("[data-artifact-reject]");if(ar){changeArtifactState(Number(ar.dataset.artifactReject),"reject");return;}
