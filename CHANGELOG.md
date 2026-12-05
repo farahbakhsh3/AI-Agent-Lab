@@ -6,7 +6,7 @@ The project is under active development and does not yet follow a formal semanti
 
 ## [Unreleased]
 
-### Added in development branch — PR #5 (not yet merged)
+### Added in merged PR #5
 
 - Added persistent snapshots for supported UTF-8 text files in the workspace.
 - Added SHA-256 integrity verification for stored snapshots.
@@ -21,7 +21,7 @@ The project is under active development and does not yet follow a formal semanti
 - Added automated tests for snapshot creation, restore confirmation, safety snapshots, integrity checks, deleted-file restore, Git diff scoping, and path validation.
 - Added detailed workspace backup and Git documentation.
 
-**PR #5 validation status:** tests have not been confirmed as passing in the target Windows environment. Run the complete test command in README before merging.
+**PR #5 validation status:** tests were added, but passing results have not been confirmed in the target Windows environment.
 
 ### Previously implemented
 
@@ -38,6 +38,14 @@ The project is under active development and does not yet follow a formal semanti
 - Added the Manual Cloud Bridge for preparing prompts and receiving user-submitted cloud AI responses.
 - Added the FastAPI application, SQLite persistence, and browser-based interface.
 
+## Added in development branch — Stage 10 (PR #6, not yet merged)
+
+- Added persistent audit events for successful artifact creation/import/approval/rejection/save and backup creation/restore.
+- Added a read-only, paginated audit-event API.
+- Added bounded JSON metadata; audit records omit source contents and secret values by design.
+- Removed the local SQLite database from version control and added ignore rules for runtime databases and backup snapshots.
+- Audit actor attribution remains `local_user_unverified` until real user authentication exists.
+
 ## Development milestones
 
 The following milestones summarize the project's implementation sequence. They are not separate versioned releases.
@@ -53,8 +61,8 @@ The following milestones summarize the project's implementation sequence. They a
 | 7 | Workspace File System Manager and permissions | Completed |
 | 8-A | Code artifact generation/import, review, approval, and save | Completed |
 | 8-B | Windows-native execution security foundation and fail-closed policy | Foundation/documentation completed; sandbox not implemented |
-| 9 | Git inspection, snapshots, backup, and restore | In progress in PR #5 |
-| 10 | Stronger approval, audit, and security controls | Planned |
+| 9 | Git inspection, snapshots, backup, and restore | Merged in PR #5 |
+| 10 | Stronger approval, audit, and security controls | In progress in PR #6 |
 | 11 | Multi-model/provider integrations and advanced multi-agent workflows | Planned |
 | 12 | Skills, tools, plugins, MCP, and broader integrations | Planned |
 
