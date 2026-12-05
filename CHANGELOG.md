@@ -46,6 +46,16 @@ The project is under active development and does not yet follow a formal semanti
 - Removed the local SQLite database from version control and added ignore rules for runtime databases and backup snapshots.
 - Audit actor attribution remains `local_user_unverified` until real user authentication exists.
 
+## Added in development branch — Stage 11 (not yet merged)
+
+- Added persistent workflow and ordered step records.
+- Added sequential manual handoffs across 2–8 registered agents.
+- Each agent receives a role-specific prompt and previous agents' responses as untrusted context.
+- Added API endpoints to create, inspect, and advance workflows.
+- Added a Persian web UI for workflow creation, prompt copying, response submission, and progress display.
+- No external model API calls, paid fallback, local LLM, or code execution were added.
+- Added service tests for sequencing, context propagation, invalid agents, duplicate workflows, and response validation.
+
 ## Development milestones
 
 The following milestones summarize the project's implementation sequence. They are not separate versioned releases.
