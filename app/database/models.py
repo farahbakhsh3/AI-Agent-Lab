@@ -100,3 +100,27 @@ class AuditEvent(Base):
     actor = Column(String(80), nullable=False, default="local_user_unverified")
     details_json = Column(Text, nullable=False, default="{}")
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False, index=True)
+
+
+class AgentWorkflow(Base):
+    """A sequential, user-mediated multi-agent workflow for one task."""
+    __tablename__ = "agent_workflows"
+    id = Column(Integer, primary_key=True, index=True)
+    task_id = Column(Integer, ForeignKey("tasks.id"), nullable=False, unique=True, index=True)
+    status = Column(String(30), nullable=False, default="pending", index=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class AgentWorkflowStep(Base):
+    """One manual cloud handoff to a single agent in a workflow."""
+    __tablename__ = "agent_workflow_steps"
+    id = Column(Integer, primary_key=True, index=True)
+    workflow_id = Column(Integer, ForeignKey("agent_workflows.id"), nullable=False, index=True)
+    sequence = Column(Integer, nullable=False)
+    agent_name = Column(String(100), nullable=False)
+    status = Column(String(30), nullable=False, default="pending", index=True)
+    prompt = Column(Text, nullable=True)
+    response = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
