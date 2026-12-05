@@ -71,7 +71,6 @@ class MultiAgentWorkflowService:
 
         current.response = response.strip()
         current.status = "completed"
-        current.updated_at = current.updated_at
         db.flush()
         task = db.query(Task).filter(Task.id == workflow.task_id).first()
         return self._prepare_next(db, workflow, task)
