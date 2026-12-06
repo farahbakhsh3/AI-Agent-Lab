@@ -2,7 +2,7 @@ from typing import Any
 
 import httpx
 
-from app.providers.groq_free import CloudProviderError
+from app.providers.base import CloudProviderError
 
 
 class GeminiFreeProvider:
