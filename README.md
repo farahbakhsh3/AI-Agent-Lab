@@ -4,7 +4,7 @@ A modular, self-hosted AI-agent workspace built with **Python 3.12, FastAPI, SQL
 
 AI Agent Lab is designed to manage agent definitions, prepare tasks, preserve reusable project knowledge, review AI-generated files, and manage workspace changes. Its primary operating mode is a **Manual Cloud Bridge**: the application prepares a structured prompt, the user sends it to a cloud AI service (for example, ChatGPT Free) outside the application, and then pastes the response back. This keeps the core workflow independent of paid API access and avoids requiring a local language model.
 
-> **Project status:** Active development. The repository includes the workspace backup/Git-inspection work (PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)), audit/security hardening (PR [#6](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/6)), and sequential multi-agent workflows (PR [#7](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/7)). The current development increment adds an optional Groq free-plan adapter; see [CHANGELOG.md](CHANGELOG.md). Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
+> **Project status:** Active development. The repository includes the workspace backup/Git-inspection work (PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)), audit/security hardening (PR [#6](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/6)), and sequential multi-agent workflows (PR [#7](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/7)). The current development branch adds unified optional Groq and Gemini provider support; see [CHANGELOG.md](CHANGELOG.md). Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
 
 ---
 
