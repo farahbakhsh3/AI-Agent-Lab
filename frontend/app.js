@@ -1,5 +1,5 @@
 const API="/api/v1";
-let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,groqConfigured=false;
+let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,providerCatalog=[],selectedProvider="groq";
 const $=id=>document.getElementById(id);
 
 async function apiRequest(url,options={}){
@@ -269,7 +269,7 @@ function renderWorkflow(workflow){
    <span>${step.status==="completed"?"پاسخ ثبت شده":step.status==="awaiting_input"?"مرحله جاری":"در صف"}</span></div>`).join("");
  const current=workflow.steps.find(step=>step.status==="awaiting_input");
  $("workflow-prompt").value=current?.prompt||"";
- $("run-workflow-groq").disabled=!current||!groqConfigured;
+ $("run-workflow-provider").disabled=!current||!providerCatalog.some(p=>p.provider===selectedProvider&&p.configured);
  if(current){$("workflow-response").value="";$("submit-workflow-response").disabled=false;$("submit-workflow-response").textContent=`ثبت پاسخ ${current.agent_name} و رفتن به مرحله بعد`;}
  else{$("submit-workflow-response").disabled=true;$("submit-workflow-response").textContent="گردش‌کار تکمیل شده است";}
 }
@@ -288,24 +288,40 @@ async function loadWorkflow(){
  try{const result=await apiRequest(`${API}/workflows/${id}`);renderWorkflow(result);}
  catch(err){notify(err.message);}
 }
-async function loadGroqStatus(){
- try{
-  const s=await apiRequest(API+"/providers/groq/status");
-  groqConfigured=s.configured;
-  $("groq-status").textContent=s.configured?"Groq آماده است · مدل پیش‌فرض: "+s.default_model:"کلید API تنظیم نشده است؛ متغیر GROQ_API_KEY را در محیط اجرا تنظیم کن.";
-  $("run-workflow-groq").disabled=!groqConfigured||!$("workflow-prompt").value;
- }catch(err){$("groq-status").textContent="خطا در بررسی Groq: "+err.message;}
+function renderProviderModels(){
+ const provider=providerCatalog.find(p=>p.provider===selectedProvider);
+ const modelSelect=$("provider-model");
+ modelSelect.innerHTML=provider?provider.models.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join(""):"";
+ $("run-workflow-provider").disabled=!provider||!provider.configured||!$("workflow-prompt").value;
 }
-async function runWorkflowWithGroq(){
+async function loadProviderCatalog(){
+ try{
+  const result=await apiRequest(API+"/providers");
+  providerCatalog=result.providers||[];
+  const enabled=providerCatalog.filter(p=>p.enabled);
+  $("provider-select").innerHTML=providerCatalog.map(p=>`<option value="${esc(p.provider)}">${p.provider==="groq"?"Groq":"Google Gemini"}${p.configured?" · آماده":" · غیرفعال/بدون کلید"}</option>`).join("");
+  selectedProvider=providerCatalog.some(p=>p.provider===result.default_provider)?result.default_provider:(enabled[0]?.provider||"groq");
+  $("provider-select").value=selectedProvider;
+  renderProviderModels();
+  const ready=providerCatalog.filter(p=>p.configured).map(p=>p.provider);
+  $("provider-status").textContent=ready.length?"Providerهای آماده: "+ready.join("، "):"هیچ Provider فعالی با کلید معتبر پیکربندی نشده است. Manual Cloud Bridge همچنان در دسترس است.";
+ }catch(err){
+  $("provider-status").textContent="خطا در دریافت فهرست Providerها: "+err.message;
+  $("run-workflow-provider").disabled=true;
+ }
+}
+async function runWorkflowWithProvider(){
  const prompt=$("workflow-prompt").value;
  if(!prompt)return notify("Prompt مرحله جاری خالی است.");
- const button=$("run-workflow-groq");button.disabled=true;
+ const provider=providerCatalog.find(p=>p.provider===selectedProvider);
+ if(!provider||!provider.configured)return notify("Provider انتخاب‌شده فعال یا پیکربندی نشده است.");
+ const button=$("run-workflow-provider");button.disabled=true;
  try{
-  const result=await apiRequest(API+"/providers/groq/generate",{method:"POST",body:JSON.stringify({prompt,model:$("groq-model").value})});
+  const result=await apiRequest(API+`/providers/${encodeURIComponent(selectedProvider)}/generate`,{method:"POST",body:JSON.stringify({prompt,model:$("provider-model").value})});
   $("workflow-response").value=result.response;
-  notify("پاسخ از Groq دریافت شد ("+result.model+"). آن را بررسی و سپس ثبت کن.");
+  notify("پاسخ از "+result.provider+" دریافت شد ("+result.model+"). پاسخ را بررسی و سپس ثبت کن.");
  }catch(err){notify(err.message);}
- finally{button.disabled=!prompt||!groqConfigured;}
+ finally{button.disabled=!prompt||!provider.configured;}
 }
 async function submitWorkflowResponse(){
  if(!activeWorkflowId)return notify("ابتدا یک گردش‌کار بارگذاری کن.");
@@ -324,7 +340,7 @@ $("task-form").addEventListener("submit",createTask);
 $("workflow-form").addEventListener("submit",createWorkflow);
 $("load-workflow").addEventListener("click",loadWorkflow);
 $("submit-workflow-response").addEventListener("click",submitWorkflowResponse);
-$("run-workflow-groq").addEventListener("click",runWorkflowWithGroq);
+$("run-workflow-provider").addEventListener("click",runWorkflowWithProvider);\n$("provider-select").addEventListener("change",()=>{selectedProvider=$("provider-select").value;renderProviderModels();});
 $("copy-workflow-prompt").addEventListener("click",async()=>{const p=$("workflow-prompt").value;if(!p)return notify("Prompt خالی است.");try{await navigator.clipboard.writeText(p);notify("Prompt کپی شد.");}catch{notify("امکان کپی خودکار وجود ندارد.");}});
 $("artifact-form").addEventListener("submit",createArtifact);
 $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
@@ -366,4 +382,4 @@ async function initialize(){
 }
 initialize();
 
-loadGroqStatus();
+loadProviderCatalog();
