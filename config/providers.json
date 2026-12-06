@@ -1,0 +1,10 @@
+{
+  "default_provider": "groq",
+  "providers": {
+    "groq": {
+      "enabled": true,
+      "model": "openai/gpt-oss-20b",
+      "timeout_seconds": 60
+    }
+  }
+}

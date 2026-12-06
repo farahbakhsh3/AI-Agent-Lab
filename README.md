@@ -4,7 +4,7 @@ A modular, self-hosted AI-agent workspace built with **Python 3.12, FastAPI, SQL
 
 AI Agent Lab is designed to manage agent definitions, prepare tasks, preserve reusable project knowledge, review AI-generated files, and manage workspace changes. Its primary operating mode is a **Manual Cloud Bridge**: the application prepares a structured prompt, the user sends it to a cloud AI service (for example, ChatGPT Free) outside the application, and then pastes the response back. This keeps the core workflow independent of paid API access and avoids requiring a local language model.
 
-> **Project status:** Active development. The repository currently contains the implemented foundation through code-artifact review and the workspace backup/Git-inspection work (merged in PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)). Stage 10 audit logging is merged; Stage 11 sequential manual multi-agent workflows are in development. Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
+> **Project status:** Active development. The repository includes the workspace backup/Git-inspection work (PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)), audit/security hardening (PR [#6](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/6)), and sequential multi-agent workflows (PR [#7](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/7)). The current development increment adds an optional Groq free-plan adapter; see [CHANGELOG.md](CHANGELOG.md). Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
 
 ---
 
@@ -79,7 +79,7 @@ The table describes the repository state represented by the current development 
 | Audit log | Stage 10 | Append-only event records for selected artifact and backup actions; actor is not authenticated |
 | Full Git workflow | Not implemented | No application-driven stage, commit, branch, checkout, reset, or push |
 | Windows execution sandbox | Planned | Requires OS-level isolation and adversarial validation |
-| Model/API adapters | Not implemented | Core workflow currently uses Manual Cloud Bridge |
+| Model/API adapters | Initial adapter implemented | Optional Groq adapter with an explicit free-model allowlist; disabled until enabled and configured through the local JSON files |
 | Skills, tools, plugins, MCP | Planned | Extension architecture is a future milestone |
 
 ## Architecture
@@ -90,7 +90,7 @@ The application follows a layered structure:
 2. **API layer:** FastAPI routers validate requests and expose task, memory, artifact, filesystem-related, backup, and Git-inspection operations.
 3. **Core services:** orchestration, agent registry, memory retrieval, filesystem access, artifact lifecycle, backup management, Git inspection, and execution policy.
 4. **Agent layer:** role-specific agent definitions provide metadata and responsibilities.
-5. **Provider layer:** Manual Cloud Bridge builds prompts for use with an external cloud assistant. The model itself is not hosted by this application.
+5. **Provider layer:** Manual Cloud Bridge remains available. An optional Groq adapter can send the current multi-agent step prompt to Groq; the user reviews the response before submitting it to the workflow.
 6. **Persistence:** SQLAlchemy models backed by SQLite store tasks, task executions, memories, code artifacts, and backup metadata.
 7. **Workspace:** a dedicated directory for files that the application is permitted to manage.
 
@@ -226,6 +226,57 @@ The application creates the SQLite database directory and tables during startup.
 
 AI Agent Lab does not automatically access the external chat session, does not send prompts to the provider, and does not verify claims made by the external model. The user controls that interaction.
 
+### Optional Groq free-plan adapter
+
+The multi-agent workflow screen can send its current prompt directly to Groq. This is optional; the Manual Cloud Bridge continues to work without an API key.
+
+Configure Groq using two JSON files in the repository-root `config/` directory:
+
+1. Edit `config/providers.json` to enable Groq and select the default model.
+2. Copy `config/secrets.example.json` to `config/secrets.json`.
+3. Put your real API key in `config/secrets.json` under `providers.groq.api_key`.
+4. Restart the application so it reloads the files.
+
+Example `config/providers.json`:
+
+```json
+{
+  "default_provider": "groq",
+  "providers": {
+    "groq": {
+      "enabled": true,
+      "model": "openai/gpt-oss-20b",
+      "timeout_seconds": 60
+    }
+  }
+}
+```
+
+Example `config/secrets.json`:
+
+```json
+{
+  "providers": {
+    "groq": {
+      "api_key": "your-groq-api-key"
+    }
+  }
+}
+```
+
+The real `config/secrets.json` file is excluded by `.gitignore`. Do not commit it, share it, or paste its contents into issues or logs. The application reads provider settings and credentials at startup; restart the server after changing either file.
+
+The supported model allowlist is:
+- `openai/gpt-oss-20b`
+- `openai/gpt-oss-120b`
+- `qwen/qwen3.8-27b` (preview)
+
+The workflow UI places the generated text in the response editor. It does **not** advance the workflow until the user reviews and submits that response.
+
+The adapter makes one request only. It does not retry, switch providers, or use a paid fallback. If Groq returns HTTP 429, the application reports the quota/rate-limit error and leaves the workflow waiting. The API key is read from the git-ignored local JSON secrets file and is not stored in the database.
+
+**Zero-spend requirement:** the allowlist limits model IDs, but the application cannot inspect or enforce the billing tier of the Groq account. Keep the account on Groq's Free plan and do not add a payment method or upgrade it. Provider quotas and model availability can change.
+
 ## API overview
 
 The API prefix is `/api/v1`. Swagger at `/docs` is the authoritative live schema for the running version.
@@ -240,6 +291,13 @@ The API prefix is `/api/v1`. Swagger at `/docs` is the authoritative live schema
 | GET | `/api/v1/tasks` | List tasks |
 | GET | `/api/v1/tasks/{task_id}` | Get task and execution details |
 | POST | `/api/v1/tasks/{task_id}/response` | Submit the external AI response |
+
+### Cloud provider
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/v1/providers/groq/status` | Check whether a Groq key is configured and list the allowed models |
+| POST | `/api/v1/providers/groq/generate` | Generate one response using an allowlisted Groq model |
 
 ### Memory
 
@@ -424,7 +482,7 @@ The roadmap is intentionally incremental:
 - [ ] Improve Git diff support for untracked files without exposing unsafe Git operations.
 - [ ] Add backup retention, cleanup, and operational recovery controls.
 - [ ] Implement and adversarially validate Windows-native execution isolation; only then consider enabling execution.
-- [ ] Add optional free-only model/provider adapters with hard quota limits and no paid fallback.
+- [x] Add an initial optional Groq adapter with a fixed model allowlist, one-shot requests, and no retry/provider/paid fallback. Provider billing-tier enforcement remains outside the application's control.
 - [ ] Add dynamic planning, delegation, and multi-model orchestration beyond the current sequential manual workflow.
 - [ ] Add tools, skills, plugins, and MCP integrations.
 - [ ] Add stronger user authentication, authorization, and deployment hardening.
