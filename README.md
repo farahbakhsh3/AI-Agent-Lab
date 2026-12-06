@@ -61,7 +61,7 @@ The zero-cost objective applies to the core workflow: Manual Cloud Bridge does n
 
 ## Current capabilities
 
-The table describes the repository state represented by the current development branch. Items marked **Stage 11** are in the current development branch and are not part of the default branch until the pull request is merged.
+The table describes the repository state represented by this branch. Items marked as development work are not part of the default branch until their pull request is merged.
 
 | Area | Current status | Details |
 |---|---|---|
@@ -79,7 +79,7 @@ The table describes the repository state represented by the current development 
 | Audit log | Stage 10 | Append-only event records for selected artifact and backup actions; actor is not authenticated |
 | Full Git workflow | Not implemented | No application-driven stage, commit, branch, checkout, reset, or push |
 | Windows execution sandbox | Planned | Requires OS-level isolation and adversarial validation |
-| Model/API adapters | Initial adapter implemented | Optional Groq adapter with an explicit free-model allowlist; disabled until enabled and configured through the local JSON files |
+| Model/API adapters | Implemented on this branch | Groq and Gemini adapters with explicit model allowlists, JSON configuration, and no automatic fallback |
 | Skills, tools, plugins, MCP | Planned | Extension architecture is a future milestone |
 
 ## Architecture
@@ -90,7 +90,7 @@ The application follows a layered structure:
 2. **API layer:** FastAPI routers validate requests and expose task, memory, artifact, filesystem-related, backup, and Git-inspection operations.
 3. **Core services:** orchestration, agent registry, memory retrieval, filesystem access, artifact lifecycle, backup management, Git inspection, and execution policy.
 4. **Agent layer:** role-specific agent definitions provide metadata and responsibilities.
-5. **Provider layer:** Manual Cloud Bridge remains available. An optional Groq adapter can send the current multi-agent step prompt to Groq; the user reviews the response before submitting it to the workflow.
+5. **Provider layer:** Manual Cloud Bridge remains available. Optional Groq and Gemini adapters can send the current multi-agent step prompt to an explicitly selected provider; the user reviews the response before submitting it to the workflow.
 6. **Persistence:** SQLAlchemy models backed by SQLite store tasks, task executions, memories, code artifacts, and backup metadata.
 7. **Workspace:** a dedicated directory for files that the application is permitted to manage.
 
@@ -443,7 +443,7 @@ Some Git integration tests require Git for Windows on `PATH`. Tests should be ru
 
 1. The Manual Cloud Bridge requires the user to copy prompts and paste responses manually.
 2. The current agent registry and role definitions are not yet a full autonomous multi-agent execution engine.
-3. There is no integrated model API adapter or automatic model routing in the current core workflow.
+3. Provider selection is explicit. Dynamic model routing, automatic delegation, and multi-provider failover are not implemented.
 4. Memory retrieval uses token overlap, not vector embeddings or a dedicated semantic search engine.
 5. There is no human-user authentication or network-safe deployment configuration.
 6. Generated code cannot be executed by the application.
@@ -468,7 +468,7 @@ The roadmap is intentionally incremental:
 - [ ] Improve Git diff support for untracked files without exposing unsafe Git operations.
 - [ ] Add backup retention, cleanup, and operational recovery controls.
 - [ ] Implement and adversarially validate Windows-native execution isolation; only then consider enabling execution.
-- [x] Add an initial optional Groq adapter with a fixed model allowlist, one-shot requests, and no retry/provider/paid fallback. Provider billing-tier enforcement remains outside the application's control.
+- [x] Add optional Groq and Gemini adapters with fixed model allowlists, one-shot requests, JSON secrets/settings, and no retry/provider/paid fallback. Provider billing-tier enforcement remains outside the application's control.
 - [ ] Add dynamic planning, delegation, and multi-model orchestration beyond the current sequential manual workflow.
 - [ ] Add tools, skills, plugins, and MCP integrations.
 - [ ] Add stronger user authentication, authorization, and deployment hardening.
