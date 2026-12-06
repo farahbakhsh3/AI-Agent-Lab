@@ -227,3 +227,6 @@ __marimo__/
 data/*.db
 data/*.db-*
 data/backups/
+
+# Local provider credentials (never commit API keys)
+config/secrets.json
