@@ -5,7 +5,8 @@ from pydantic import BaseModel, Field
 
 from app.config.provider_config import get_gemini_configuration, get_groq_configuration, load_provider_settings
 from app.providers.gemini_free import GeminiFreeProvider
-from app.providers.groq_free import CloudProviderError, GroqFreeProvider
+from app.providers.base import CloudProviderError
+from app.providers.groq_free import GroqFreeProvider
 
 
 router = APIRouter()
