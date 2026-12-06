@@ -79,7 +79,7 @@ The table describes the repository state represented by the current development 
 | Audit log | Stage 10 | Append-only event records for selected artifact and backup actions; actor is not authenticated |
 | Full Git workflow | Not implemented | No application-driven stage, commit, branch, checkout, reset, or push |
 | Windows execution sandbox | Planned | Requires OS-level isolation and adversarial validation |
-| Model/API adapters | Initial adapter implemented | Optional Groq adapter with an explicit free-model allowlist; disabled until `GROQ_API_KEY` is configured |
+| Model/API adapters | Initial adapter implemented | Optional Groq adapter with an explicit free-model allowlist; disabled until enabled and configured through the local JSON files |
 | Skills, tools, plugins, MCP | Planned | Extension architecture is a future milestone |
 
 ## Architecture
@@ -230,13 +230,41 @@ AI Agent Lab does not automatically access the external chat session, does not s
 
 The multi-agent workflow screen can send its current prompt directly to Groq. This is optional; the Manual Cloud Bridge continues to work without an API key.
 
-Configure the key in the same PowerShell session used to start the application:
+Configure Groq using two JSON files in the repository-root `config/` directory:
 
-```powershell
-$env:GROQ_API_KEY = "your-groq-api-key"
-$env:GROQ_MODEL = "openai/gpt-oss-20b"
-python -m uvicorn app.main:app --reload
+1. Edit `config/providers.json` to enable Groq and select the default model.
+2. Copy `config/secrets.example.json` to `config/secrets.json`.
+3. Put your real API key in `config/secrets.json` under `providers.groq.api_key`.
+4. Restart the application so it reloads the files.
+
+Example `config/providers.json`:
+
+```json
+{
+  "default_provider": "groq",
+  "providers": {
+    "groq": {
+      "enabled": true,
+      "model": "openai/gpt-oss-20b",
+      "timeout_seconds": 60
+    }
+  }
+}
 ```
+
+Example `config/secrets.json`:
+
+```json
+{
+  "providers": {
+    "groq": {
+      "api_key": "your-groq-api-key"
+    }
+  }
+}
+```
+
+The real `config/secrets.json` file is excluded by `.gitignore`. Do not commit it, share it, or paste its contents into issues or logs. The application reads provider settings and credentials at startup; restart the server after changing either file.
 
 The supported model allowlist is:
 - `openai/gpt-oss-20b`
@@ -245,7 +273,7 @@ The supported model allowlist is:
 
 The workflow UI places the generated text in the response editor. It does **not** advance the workflow until the user reviews and submits that response.
 
-The adapter makes one request only. It does not retry, switch providers, or use a paid fallback. If Groq returns HTTP 429, the application reports the quota/rate-limit error and leaves the workflow waiting. The API key is read from the process environment and is not stored in the database.
+The adapter makes one request only. It does not retry, switch providers, or use a paid fallback. If Groq returns HTTP 429, the application reports the quota/rate-limit error and leaves the workflow waiting. The API key is read from the git-ignored local JSON secrets file and is not stored in the database.
 
 **Zero-spend requirement:** the allowlist limits model IDs, but the application cannot inspect or enforce the billing tier of the Groq account. Keep the account on Groq's Free plan and do not add a payment method or upgrade it. Provider quotas and model availability can change.
 
