@@ -89,7 +89,17 @@ The following milestones summarize the project's implementation sequence. They a
 | 12B | Additional free providers and unified model selection | Implemented on development branch; validation and merge pending |
 | 13 | Tools, skills, plugins, and MCP integrations | Planned |
 
-## Added in development branch — Stage 12B (unified free providers)\n\n- Added a provider catalog and generic generation endpoint for explicit provider selection.\n- Added a Google Gemini adapter restricted to the documented free-tier model `gemini-3.8-flash`.\n- Added separate provider configuration and secret entries in JSON.\n- Added a UI selector for provider and model; Manual Cloud Bridge remains available.\n- No automatic retry, provider failover, or paid fallback is performed.\n- Added mocked Gemini adapter tests; they have not yet been run in the target Windows environment.\n- Free-tier availability and quota remain controlled by the provider account and can change.\n\n## Important behavior and compatibility notes
+## Added in development branch — Stage 12B (unified free providers)
+
+- Added a provider catalog and generic generation endpoint for explicit provider selection.
+- Added a Google Gemini adapter restricted to the documented free-tier model `gemini-3.8-flash`.
+- Added separate provider configuration and secret entries in JSON.
+- Added a UI selector for provider and model; Manual Cloud Bridge remains available.
+- No automatic retry, provider failover, or paid fallback is performed.
+- Added mocked Gemini adapter tests; they have not yet been run in the target Windows environment.
+- Free-tier availability and quota remain controlled by the provider account and can change.
+
+## Important behavior and compatibility notes
 
 - No local language model is required by the core workflow.
 - The Manual Cloud Bridge does not make API calls to a model provider.
