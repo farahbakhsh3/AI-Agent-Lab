@@ -46,7 +46,7 @@ def list_providers() -> dict[str, Any]:
         })
     settings = load_provider_settings()
     default_provider = settings.get("default_provider", "groq")
-    if default_provider not in {"groq", "gemini"}:
+    if not isinstance(default_provider, str) or default_provider not in {"groq", "gemini"}:
         default_provider = "groq"
     return {
         "default_provider": default_provider,
