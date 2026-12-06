@@ -43,7 +43,7 @@ class GroqFreeProvider:
 
     def generate(self, prompt: str, model: str | None = None) -> dict[str, Any]:
         if not self.api_key:
-            raise CloudProviderError("GROQ_API_KEY is not configured.", 503)
+            raise CloudProviderError("Groq API key is not configured in config/secrets.json.", 503)
 
         selected_model = (model or self.model).strip()
         if selected_model not in self.ALLOWED_MODELS:
