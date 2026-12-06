@@ -292,6 +292,7 @@ function renderProviderModels(){
  const provider=providerCatalog.find(p=>p.provider===selectedProvider);
  const modelSelect=$("provider-model");
  modelSelect.innerHTML=provider?provider.models.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join(""):"";
+ if(provider&&provider.models.includes(provider.default_model))modelSelect.value=provider.default_model;
  $("run-workflow-provider").disabled=!provider||!provider.configured||!$("workflow-prompt").value;
 }
 async function loadProviderCatalog(){
