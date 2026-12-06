@@ -85,8 +85,8 @@ The following milestones summarize the project's implementation sequence. They a
 | 9 | Git inspection, snapshots, backup, and restore | Merged in PR #5 |
 | 10 | Stronger approval, audit, and security controls | Merged in PR #6 |
 | 11 | Sequential manual multi-agent orchestration | Merged in PR #7 |
-| 12A | Initial free cloud model adapter (Groq) | Implemented on development branch; Windows validation pending |
-| 12B | Additional free providers and unified model selection | Planned |
+| 12A | Initial free cloud model adapter (Groq) | Merged in PR #8; latest full-suite Windows validation pending |
+| 12B | Additional free providers and unified model selection | Implemented on development branch; validation and merge pending |
 | 13 | Tools, skills, plugins, and MCP integrations | Planned |
 
 ## Added in development branch — Stage 12B (unified free providers)\n\n- Added a provider catalog and generic generation endpoint for explicit provider selection.\n- Added a Google Gemini adapter restricted to the documented free-tier model `gemini-3.8-flash`.\n- Added separate provider configuration and secret entries in JSON.\n- Added a UI selector for provider and model; Manual Cloud Bridge remains available.\n- No automatic retry, provider failover, or paid fallback is performed.\n- Added mocked Gemini adapter tests; they have not yet been run in the target Windows environment.\n- Free-tier availability and quota remain controlled by the provider account and can change.\n\n## Important behavior and compatibility notes
