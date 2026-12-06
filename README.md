@@ -226,16 +226,11 @@ The application creates the SQLite database directory and tables during startup.
 
 AI Agent Lab does not automatically access the external chat session, does not send prompts to the provider, and does not verify claims made by the external model. The user controls that interaction.
 
-### Optional Groq free-plan adapter
+### Optional free cloud providers
 
-The multi-agent workflow screen can send its current prompt directly to Groq. This is optional; the Manual Cloud Bridge continues to work without an API key.
+The multi-agent workflow can use the Manual Cloud Bridge or an explicitly configured API provider. The current development increment adds a unified provider/model selector for Groq and Google Gemini. Both API adapters are optional; the manual copy/paste path remains available without API credentials.
 
-Configure Groq using two JSON files in the repository-root `config/` directory:
-
-1. Edit `config/providers.json` to enable Groq and select the default model.
-2. Copy `config/secrets.example.json` to `config/secrets.json`.
-3. Put your real API key in `config/secrets.json` under `providers.groq.api_key`.
-4. Restart the application so it reloads the files.
+Configure providers in the repository-root `config/providers.json`. Store API keys separately in the local, git-ignored `config/secrets.json` file by copying `config/secrets.example.json`. Never commit or share the real secrets file. Restart the application after changing either JSON file.
 
 Example `config/providers.json`:
 
@@ -243,11 +238,8 @@ Example `config/providers.json`:
 {
   "default_provider": "groq",
   "providers": {
-    "groq": {
-      "enabled": true,
-      "model": "openai/gpt-oss-20b",
-      "timeout_seconds": 60
-    }
+    "groq": {"enabled": true, "model": "openai/gpt-oss-20b", "timeout_seconds": 60},
+    "gemini": {"enabled": false, "model": "gemini-3.8-flash", "timeout_seconds": 60}
   }
 }
 ```
@@ -257,25 +249,19 @@ Example `config/secrets.json`:
 ```json
 {
   "providers": {
-    "groq": {
-      "api_key": "your-groq-api-key"
-    }
+    "groq": {"api_key": "your-groq-api-key"},
+    "gemini": {"api_key": "your-google-ai-studio-api-key"}
   }
 }
 ```
 
-The real `config/secrets.json` file is excluded by `.gitignore`. Do not commit it, share it, or paste its contents into issues or logs. The application reads provider settings and credentials at startup; restart the server after changing either file.
+The API exposes `GET /api/v1/providers` to list enabled/configured providers and their allowlisted models, plus `POST /api/v1/providers/{provider_name}/generate` for one-shot generation. Legacy Groq routes remain available. Provider/model selection is explicit; there is no automatic failover, retry, or paid fallback. HTTP 429 is returned without changing the multi-agent workflow state.
 
-The supported model allowlist is:
-- `openai/gpt-oss-20b`
-- `openai/gpt-oss-120b`
-- `qwen/qwen3.8-27b` (preview)
+Current model allowlists:
+- Groq: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`.
+- Google Gemini: `gemini-3.8-flash`.
 
-The workflow UI places the generated text in the response editor. It does **not** advance the workflow until the user reviews and submits that response.
-
-The adapter makes one request only. It does not retry, switch providers, or use a paid fallback. If Groq returns HTTP 429, the application reports the quota/rate-limit error and leaves the workflow waiting. The API key is read from the git-ignored local JSON secrets file and is not stored in the database.
-
-**Zero-spend requirement:** the allowlist limits model IDs, but the application cannot inspect or enforce the billing tier of the Groq account. Keep the account on Groq's Free plan and do not add a payment method or upgrade it. Provider quotas and model availability can change.
+**Zero-spend requirement:** a model allowlist does not prove that the user's provider account is on a free billing tier. Use only a provider's documented free tier, do not upgrade or attach billing, and verify the current account quota before enabling a provider. The application cannot enforce account billing status. Provider quotas and model availability can change. Gemini's free-tier API use may be subject to Google's data-use terms; review them before sending private source code or confidential data. The workflow UI places generated text in the response editor and never advances a step until the user reviews and submits it.
 
 ## API overview
 
