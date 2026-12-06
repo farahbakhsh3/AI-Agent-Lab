@@ -282,8 +282,10 @@ The API prefix is `/api/v1`. Swagger at `/docs` is the authoritative live schema
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/providers/groq/status` | Check whether a Groq key is configured and list the allowed models |
-| POST | `/api/v1/providers/groq/generate` | Generate one response using an allowlisted Groq model |
+| GET | `/api/v1/providers` | List providers, configuration status, and allowlisted models |
+| POST | `/api/v1/providers/{provider_name}/generate` | Generate one response using the selected provider and allowlisted model |
+| GET | `/api/v1/providers/groq/status` | Backward-compatible Groq status endpoint |
+| POST | `/api/v1/providers/groq/generate` | Backward-compatible Groq generation endpoint |
 
 ### Memory
 
