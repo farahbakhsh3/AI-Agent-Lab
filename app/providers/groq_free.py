@@ -1,4 +1,3 @@
-import os
 from typing import Any
 
 import httpx
@@ -30,8 +29,8 @@ class GroqFreeProvider:
         timeout_seconds: float = 60.0,
         client: httpx.Client | None = None,
     ) -> None:
-        self.api_key = (api_key if api_key is not None else os.getenv("GROQ_API_KEY", "")).strip()
-        self.model = (model if model is not None else os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")).strip()
+        self.api_key = (api_key or "").strip()
+        self.model = (model or "openai/gpt-oss-20b").strip()
         self.timeout_seconds = timeout_seconds
         self.client = client
 
