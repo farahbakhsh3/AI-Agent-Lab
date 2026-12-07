@@ -300,7 +300,7 @@ async function loadProviderCatalog(){
   const result=await apiRequest(API+"/providers");
   providerCatalog=result.providers||[];
   const enabled=providerCatalog.filter(p=>p.enabled);
-  $("provider-select").innerHTML=providerCatalog.map(p=>`<option value="${esc(p.provider)}">${p.provider==="groq"?"Groq":"Google Gemini"}${p.configured?" · آماده":" · غیرفعال/بدون کلید"}</option>`).join("");
+  $("provider-select").innerHTML=providerCatalog.map(p=>`<option value="${esc(p.provider)}">${esc(p.display_name||p.provider)}${p.configured?" · آماده":" · غیرفعال/بدون کلید"}</option>`).join("");
   selectedProvider=providerCatalog.some(p=>p.provider===result.default_provider)?result.default_provider:(enabled[0]?.provider||"groq");
   $("provider-select").value=selectedProvider;
   renderProviderModels();
