@@ -62,7 +62,7 @@ class ProviderRegistry:
         else:
             raise ProviderRegistryError(f"Unsupported provider protocol for {name}: {protocol}")
         return {
-            "provider": name, "enabled": enabled, "configured": enabled and adapter.is_configured(),
+            "provider": name, "display_name": definition.get("display_name", name), "enabled": enabled, "configured": enabled and adapter.is_configured(),
             "protocol": protocol, "models": models, "default_model": adapter.model,
             "adapter": adapter,
         }
