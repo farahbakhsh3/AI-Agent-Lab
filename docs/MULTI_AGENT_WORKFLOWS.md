@@ -60,20 +60,21 @@ Each subsequent agent receives prior step outputs in its prompt context. These o
 
 Relevant saved memory is also retrieved for the current agent.
 
-## Optional direct Groq handoff
+## Optional direct provider handoff
 
 The workflow screen can send the current step prompt to Groq when enabled and configured in the local JSON files. The generated response is placed in the response editor; the user must review it and explicitly submit it before the workflow advances.
 
 Configure the repository-root JSON files before starting the application:
 
-- Set `providers.groq.enabled` to `true` and choose `providers.groq.model` in `config/providers.json`.
-- Copy `config/secrets.example.json` to `config/secrets.json` and set `providers.groq.api_key` to the real key.
+- Enable the chosen provider and select its model in `config/providers.json`.
+- Copy `config/secrets.example.json` to `config/secrets.json` and set the matching `providers.<name>.api_key` value.
+- Supported providers on this branch: Groq and Google Gemini. Gemini's current allowlist is `gemini-3.8-flash`.
 - The real `config/secrets.json` is excluded from Git. Never commit or share it.
 - Restart the application after changing either file; settings are loaded at startup.
 
-The adapter accepts only these model IDs: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `qwen/qwen3.8-27b`. This is a provider-side free-plan model allowlist, not a guarantee that a provider account has not been upgraded to a billable tier. Keep the Groq account on its Free plan and do not add a payment method or upgrade it if zero spend is mandatory.
+The Groq adapter accepts only `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `qwen/qwen3.8-27b`. The Gemini adapter accepts only `gemini-3.8-flash`, which Google's pricing page currently lists with free-tier input and output. A model allowlist is not a guarantee that a provider account has not been upgraded to a billable tier. Keep the account on the provider's Free plan and do not add a payment method or upgrade it if zero spend is mandatory.
 
-The adapter does not retry, switch models, or fall back to another provider. A 429 quota response is returned as an error and the workflow remains waiting for the user. The API key is read from the git-ignored local JSON secrets file and is never stored in SQLite or returned by the status endpoint.
+Adapters make one request only. They do not retry, switch models, or fall back to another provider. A 429 quota response is returned as an error and the workflow remains waiting for the user. The API key is read from the git-ignored local JSON secrets file and is never stored in SQLite or returned by the status endpoint.
 
 ## Limits and safety
 

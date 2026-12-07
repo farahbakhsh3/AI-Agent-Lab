@@ -3,10 +3,7 @@ from typing import Any
 import httpx
 
 
-class CloudProviderError(RuntimeError):
-    def __init__(self, message: str, status_code: int = 502) -> None:
-        super().__init__(message)
-        self.status_code = status_code
+from app.providers.base import CloudProviderError
 
 
 class GroqFreeProvider:
@@ -43,7 +40,7 @@ class GroqFreeProvider:
 
     def generate(self, prompt: str, model: str | None = None) -> dict[str, Any]:
         if not self.api_key:
-            raise CloudProviderError("GROQ_API_KEY is not configured.", 503)
+            raise CloudProviderError("Groq API key is not configured in config/secrets.json.", 503)
 
         selected_model = (model or self.model).strip()
         if selected_model not in self.ALLOWED_MODELS:

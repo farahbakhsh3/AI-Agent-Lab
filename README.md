@@ -4,7 +4,7 @@ A modular, self-hosted AI-agent workspace built with **Python 3.12, FastAPI, SQL
 
 AI Agent Lab is designed to manage agent definitions, prepare tasks, preserve reusable project knowledge, review AI-generated files, and manage workspace changes. Its primary operating mode is a **Manual Cloud Bridge**: the application prepares a structured prompt, the user sends it to a cloud AI service (for example, ChatGPT Free) outside the application, and then pastes the response back. This keeps the core workflow independent of paid API access and avoids requiring a local language model.
 
-> **Project status:** Active development. The repository includes the workspace backup/Git-inspection work (PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)), audit/security hardening (PR [#6](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/6)), and sequential multi-agent workflows (PR [#7](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/7)). The current development increment adds an optional Groq free-plan adapter; see [CHANGELOG.md](CHANGELOG.md). Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
+> **Project status:** Active development. The repository includes the workspace backup/Git-inspection work (PR [#5](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/5)), audit/security hardening (PR [#6](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/6)), and sequential multi-agent workflows (PR [#7](https://github.com/farahbakhsh3/AI-Agent-Lab/pull/7)). The current development branch adds unified optional Groq and Gemini provider support; see [CHANGELOG.md](CHANGELOG.md). Read [CHANGELOG.md](CHANGELOG.md) for the implementation history and current roadmap.
 
 ---
 
@@ -61,7 +61,7 @@ The zero-cost objective applies to the core workflow: Manual Cloud Bridge does n
 
 ## Current capabilities
 
-The table describes the repository state represented by the current development branch. Items marked **Stage 11** are in the current development branch and are not part of the default branch until the pull request is merged.
+The table describes the repository state represented by this branch. Items marked as development work are not part of the default branch until their pull request is merged.
 
 | Area | Current status | Details |
 |---|---|---|
@@ -79,7 +79,7 @@ The table describes the repository state represented by the current development 
 | Audit log | Stage 10 | Append-only event records for selected artifact and backup actions; actor is not authenticated |
 | Full Git workflow | Not implemented | No application-driven stage, commit, branch, checkout, reset, or push |
 | Windows execution sandbox | Planned | Requires OS-level isolation and adversarial validation |
-| Model/API adapters | Initial adapter implemented | Optional Groq adapter with an explicit free-model allowlist; disabled until enabled and configured through the local JSON files |
+| Model/API adapters | Implemented on this branch | Groq and Gemini adapters with explicit model allowlists, JSON configuration, and no automatic fallback |
 | Skills, tools, plugins, MCP | Planned | Extension architecture is a future milestone |
 
 ## Architecture
@@ -90,7 +90,7 @@ The application follows a layered structure:
 2. **API layer:** FastAPI routers validate requests and expose task, memory, artifact, filesystem-related, backup, and Git-inspection operations.
 3. **Core services:** orchestration, agent registry, memory retrieval, filesystem access, artifact lifecycle, backup management, Git inspection, and execution policy.
 4. **Agent layer:** role-specific agent definitions provide metadata and responsibilities.
-5. **Provider layer:** Manual Cloud Bridge remains available. An optional Groq adapter can send the current multi-agent step prompt to Groq; the user reviews the response before submitting it to the workflow.
+5. **Provider layer:** Manual Cloud Bridge remains available. Optional Groq and Gemini adapters can send the current multi-agent step prompt to an explicitly selected provider; the user reviews the response before submitting it to the workflow.
 6. **Persistence:** SQLAlchemy models backed by SQLite store tasks, task executions, memories, code artifacts, and backup metadata.
 7. **Workspace:** a dedicated directory for files that the application is permitted to manage.
 
@@ -226,16 +226,11 @@ The application creates the SQLite database directory and tables during startup.
 
 AI Agent Lab does not automatically access the external chat session, does not send prompts to the provider, and does not verify claims made by the external model. The user controls that interaction.
 
-### Optional Groq free-plan adapter
+### Optional free cloud providers
 
-The multi-agent workflow screen can send its current prompt directly to Groq. This is optional; the Manual Cloud Bridge continues to work without an API key.
+The multi-agent workflow can use the Manual Cloud Bridge or an explicitly configured API provider. The current development increment adds a unified provider/model selector for Groq and Google Gemini. Both API adapters are optional; the manual copy/paste path remains available without API credentials.
 
-Configure Groq using two JSON files in the repository-root `config/` directory:
-
-1. Edit `config/providers.json` to enable Groq and select the default model.
-2. Copy `config/secrets.example.json` to `config/secrets.json`.
-3. Put your real API key in `config/secrets.json` under `providers.groq.api_key`.
-4. Restart the application so it reloads the files.
+Configure providers in the repository-root `config/providers.json`. Store API keys separately in the local, git-ignored `config/secrets.json` file by copying `config/secrets.example.json`. Never commit or share the real secrets file. Restart the application after changing either JSON file.
 
 Example `config/providers.json`:
 
@@ -243,11 +238,8 @@ Example `config/providers.json`:
 {
   "default_provider": "groq",
   "providers": {
-    "groq": {
-      "enabled": true,
-      "model": "openai/gpt-oss-20b",
-      "timeout_seconds": 60
-    }
+    "groq": {"enabled": true, "model": "openai/gpt-oss-20b", "timeout_seconds": 60},
+    "gemini": {"enabled": false, "model": "gemini-3.8-flash", "timeout_seconds": 60}
   }
 }
 ```
@@ -257,25 +249,19 @@ Example `config/secrets.json`:
 ```json
 {
   "providers": {
-    "groq": {
-      "api_key": "your-groq-api-key"
-    }
+    "groq": {"api_key": "your-groq-api-key"},
+    "gemini": {"api_key": "your-google-ai-studio-api-key"}
   }
 }
 ```
 
-The real `config/secrets.json` file is excluded by `.gitignore`. Do not commit it, share it, or paste its contents into issues or logs. The application reads provider settings and credentials at startup; restart the server after changing either file.
+The API exposes `GET /api/v1/providers` to list enabled/configured providers and their allowlisted models, plus `POST /api/v1/providers/{provider_name}/generate` for one-shot generation. Legacy Groq routes remain available. Provider/model selection is explicit; there is no automatic failover, retry, or paid fallback. HTTP 429 is returned without changing the multi-agent workflow state.
 
-The supported model allowlist is:
-- `openai/gpt-oss-20b`
-- `openai/gpt-oss-120b`
-- `qwen/qwen3.8-27b` (preview)
+Current model allowlists:
+- Groq: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`.
+- Google Gemini: `gemini-3.8-flash`.
 
-The workflow UI places the generated text in the response editor. It does **not** advance the workflow until the user reviews and submits that response.
-
-The adapter makes one request only. It does not retry, switch providers, or use a paid fallback. If Groq returns HTTP 429, the application reports the quota/rate-limit error and leaves the workflow waiting. The API key is read from the git-ignored local JSON secrets file and is not stored in the database.
-
-**Zero-spend requirement:** the allowlist limits model IDs, but the application cannot inspect or enforce the billing tier of the Groq account. Keep the account on Groq's Free plan and do not add a payment method or upgrade it. Provider quotas and model availability can change.
+**Zero-spend requirement:** a model allowlist does not prove that the user's provider account is on a free billing tier. Use only a provider's documented free tier, do not upgrade or attach billing, and verify the current account quota before enabling a provider. The application cannot enforce account billing status. Provider quotas and model availability can change. Gemini's free-tier API use may be subject to Google's data-use terms; review them before sending private source code or confidential data. The workflow UI places generated text in the response editor and never advances a step until the user reviews and submits it.
 
 ## API overview
 
@@ -296,8 +282,10 @@ The API prefix is `/api/v1`. Swagger at `/docs` is the authoritative live schema
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/providers/groq/status` | Check whether a Groq key is configured and list the allowed models |
-| POST | `/api/v1/providers/groq/generate` | Generate one response using an allowlisted Groq model |
+| GET | `/api/v1/providers` | List providers, configuration status, and allowlisted models |
+| POST | `/api/v1/providers/{provider_name}/generate` | Generate one response using the selected provider and allowlisted model |
+| GET | `/api/v1/providers/groq/status` | Backward-compatible Groq status endpoint |
+| POST | `/api/v1/providers/groq/generate` | Backward-compatible Groq generation endpoint |
 
 ### Memory
 
@@ -457,7 +445,7 @@ Some Git integration tests require Git for Windows on `PATH`. Tests should be ru
 
 1. The Manual Cloud Bridge requires the user to copy prompts and paste responses manually.
 2. The current agent registry and role definitions are not yet a full autonomous multi-agent execution engine.
-3. There is no integrated model API adapter or automatic model routing in the current core workflow.
+3. Provider selection is explicit. Dynamic model routing, automatic delegation, and multi-provider failover are not implemented.
 4. Memory retrieval uses token overlap, not vector embeddings or a dedicated semantic search engine.
 5. There is no human-user authentication or network-safe deployment configuration.
 6. Generated code cannot be executed by the application.
@@ -482,7 +470,7 @@ The roadmap is intentionally incremental:
 - [ ] Improve Git diff support for untracked files without exposing unsafe Git operations.
 - [ ] Add backup retention, cleanup, and operational recovery controls.
 - [ ] Implement and adversarially validate Windows-native execution isolation; only then consider enabling execution.
-- [x] Add an initial optional Groq adapter with a fixed model allowlist, one-shot requests, and no retry/provider/paid fallback. Provider billing-tier enforcement remains outside the application's control.
+- [x] Add optional Groq and Gemini adapters with fixed model allowlists, one-shot requests, JSON secrets/settings, and no retry/provider/paid fallback. Provider billing-tier enforcement remains outside the application's control.
 - [ ] Add dynamic planning, delegation, and multi-model orchestration beyond the current sequential manual workflow.
 - [ ] Add tools, skills, plugins, and MCP integrations.
 - [ ] Add stronger user authentication, authorization, and deployment hardening.

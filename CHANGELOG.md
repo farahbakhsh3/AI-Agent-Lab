@@ -56,15 +56,15 @@ The project is under active development and does not yet follow a formal semanti
 - No external model API calls, paid fallback, local LLM, or code execution were added.
 - Added service tests for sequencing, context propagation, invalid agents, duplicate workflows, and response validation.
 
-## Added in development branch — Stage 12A (Groq provider adapter)
+## Added in merged PR #8 — Stage 12A (Groq provider adapter)
 
 - Added an optional Groq chat-completions adapter using the provider's OpenAI-compatible endpoint.
 - Restricted selectable models to `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, and `qwen/qwen3.8-27b`.
 - Added provider status and generation endpoints.
 - Added a workflow UI action that fills the current response editor; users must review and explicitly submit the response to advance the workflow.
-- API key is read from `GROQ_API_KEY`; it is not persisted or returned.
+- Provider settings and API keys are loaded from separate JSON files; the real secrets file is git-ignored and keys are not stored in SQLite or returned.
 - No automatic retries, model switching, provider fallback, or paid fallback are performed. HTTP 429 is surfaced to the user.
-- Added mocked adapter tests. These tests have not yet been run in the target Windows environment.
+- Added mocked adapter and JSON configuration tests. The full suite must be rerun on the latest merged revision in the target Windows environment.
 - The application cannot verify the account billing tier; the user must keep the provider account on its Free plan to meet the zero-spend requirement.
 
 ## Development milestones
@@ -85,9 +85,19 @@ The following milestones summarize the project's implementation sequence. They a
 | 9 | Git inspection, snapshots, backup, and restore | Merged in PR #5 |
 | 10 | Stronger approval, audit, and security controls | Merged in PR #6 |
 | 11 | Sequential manual multi-agent orchestration | Merged in PR #7 |
-| 12A | Initial free cloud model adapter (Groq) | Implemented on development branch; Windows validation pending |
-| 12B | Additional free providers and unified model selection | Planned |
+| 12A | Initial free cloud model adapter (Groq) | Merged in PR #8; latest full-suite Windows validation pending |
+| 12B | Additional free providers and unified model selection | Implemented on development branch; validation and merge pending |
 | 13 | Tools, skills, plugins, and MCP integrations | Planned |
+
+## Added in development branch — Stage 12B (unified free providers)
+
+- Added a provider catalog and generic generation endpoint for explicit provider selection.
+- Added a Google Gemini adapter restricted to the documented free-tier model `gemini-3.8-flash`.
+- Added separate provider configuration and secret entries in JSON.
+- Added a UI selector for provider and model; Manual Cloud Bridge remains available.
+- No automatic retry, provider failover, or paid fallback is performed.
+- Added mocked Gemini adapter tests; they have not yet been run in the target Windows environment.
+- Free-tier availability and quota remain controlled by the provider account and can change.
 
 ## Important behavior and compatibility notes
 

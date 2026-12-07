@@ -5,6 +5,11 @@
       "enabled": true,
       "model": "openai/gpt-oss-20b",
       "timeout_seconds": 60
+    },
+    "gemini": {
+      "enabled": false,
+      "model": "gemini-3.8-flash",
+      "timeout_seconds": 60
     }
   }
 }
