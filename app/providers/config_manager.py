@@ -132,7 +132,7 @@ class ProviderConfigManager:
         return {
             "default_provider": settings.get("default_provider", ""),
             "providers": [
-                {"provider": key, **value, "has_api_key": bool(secret_providers.get(key, {}).get("api_key")) if isinstance(secret_providers.get(key, {}), dict) else False}
+                {"provider": key, **{k: v for k, v in value.items() if k != "model"}, "has_api_key": bool(secret_providers.get(key, {}).get("api_key")) if isinstance(secret_providers.get(key, {}), dict) else False}
                 for key, value in sorted(settings["providers"].items())
                 if isinstance(value, dict)
             ],
