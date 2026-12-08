@@ -389,7 +389,7 @@ async function discoverManagedProviderModels(){
  if(!base_url)return notify("ابتدا Base URL را وارد کن.");
  button.disabled=true;status.textContent="در حال دریافت فهرست مدل‌ها از API...";
  try{
-  const result=await apiRequest(API+"/provider-management/discover-models",{method:"POST",body:JSON.stringify({base_url,api_key,timeout_seconds:15})});
+  const result=await apiRequest(API+"/provider-management/discover-models",{method:"POST",body:JSON.stringify({base_url,api_key,provider_id:$("managed-provider-original-id").value||null,timeout_seconds:15})});
   const previous=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
   const models=result.models||[];renderManagedModelOptions(models,previous.filter(x=>models.includes(x)));
   status.textContent=models.length+" مدل از API دریافت شد. مدل‌های موردنیاز را انتخاب کن.";
