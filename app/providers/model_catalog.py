@@ -21,14 +21,7 @@ FREE_MODEL_CATALOG: dict[str, dict[str, Any]] = {
             {"id": "qwen-3-32b", "name": "Qwen 3 32B"},
         ],
     },
-        "gemini": {
-        "display_name": "Google Gemini",
-        "base_url": "",
-        "models": [
-            {"id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash"},
-        ],
-    },
-}
+    }
 
 
 def get_free_model_catalog() -> dict[str, Any]:
