@@ -41,7 +41,10 @@ def list_managed_providers() -> dict[str, Any]:
 @router.post("/discover-models")
 def discover_models(request: ModelDiscoveryRequest) -> dict[str, Any]:
     try:
-        models = discover_openai_compatible_models(request.base_url, request.api_key, request.timeout_seconds)
+        api_key = request.api_key
+        if not api_key and request.provider_id:
+            api_key = _manager()._read_secrets().get("providers", {}).get(request.provider_id, {}).get("api_key", "")
+        models = discover_openai_compatible_models(request.base_url, api_key, request.timeout_seconds)
         return {"models": models}
     except ModelDiscoveryError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
