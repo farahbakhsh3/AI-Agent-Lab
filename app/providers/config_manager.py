@@ -29,7 +29,6 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
     display_name = definition.get("display_name", provider_id)
     enabled = definition.get("enabled", False)
     protocol = definition.get("protocol", "openai_chat_completions")
-    model = definition.get("model", "")
     models = definition.get("models", [])
     timeout = definition.get("timeout_seconds", 60)
     base_url = definition.get("base_url", "")
@@ -44,8 +43,6 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
             raise ProviderConfigManagerError("Unsupported built-in provider protocol.")
     elif protocol not in _ALLOWED_PROTOCOLS:
         raise ProviderConfigManagerError("Unsupported provider protocol.")
-    if not isinstance(model, str) or len(model) > 200:
-        raise ProviderConfigManagerError("model must be a string up to 200 characters.")
     if not isinstance(models, list) or len(models) > 100:
         raise ProviderConfigManagerError("models must be a list with at most 100 entries.")
     if any(not isinstance(item, str) or not item.strip() or len(item) > 200 for item in models):
@@ -54,10 +51,8 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
         raise ProviderConfigManagerError("Model IDs must be unique.")
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 1 <= timeout <= 300:
         raise ProviderConfigManagerError("timeout_seconds must be between 1 and 300.")
-    if provider_id not in {"groq", "gemini"} and (not models or not model or model not in models):
-        raise ProviderConfigManagerError("A custom provider must have at least one enabled model and a default selected from that list.")
-    if model and models and model not in models:
-        raise ProviderConfigManagerError("The default model must be included in models.")
+    if provider_id not in {"groq", "gemini"} and not models:
+        raise ProviderConfigManagerError("Select at least one model returned by the provider API.")
 
     if provider_id in {"groq", "gemini"}:
         if base_url and not isinstance(base_url, str):
@@ -85,7 +80,6 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
         "display_name": display_name.strip(),
         "enabled": enabled,
         "protocol": protocol,
-        "model": model.strip(),
         "models": models,
         "timeout_seconds": float(timeout),
     })
