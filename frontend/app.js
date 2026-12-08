@@ -67,7 +67,7 @@ function showSection(name){
  if(name==="workflows"&&!activeWorkflowId){$("workflow-prompt").value="";$("workflow-response").value="";}
  if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
  if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}
- if(name==="providers"){loadFreeModelCatalog().catch(e=>notify(e.message));loadManagedProviders().catch(e=>notify(e.message));}
+ if(name==="providers"){loadManagedProviders().catch(e=>notify(e.message));}
 }
 
 /* Memory management */
@@ -293,8 +293,8 @@ function renderProviderModels(){
  const provider=providerCatalog.find(p=>p.provider===selectedProvider);
  const modelSelect=$("provider-model");
  modelSelect.innerHTML=provider?provider.models.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join(""):"";
- if(provider&&provider.models.includes(provider.default_model))modelSelect.value=provider.default_model;
- $("run-workflow-provider").disabled=!provider||!provider.configured||!$("workflow-prompt").value;
+ 
+ $("run-workflow-provider").disabled=!provider||!provider.configured||!provider.models?.length||!$("provider-model").value||!$("workflow-prompt").value;
 }
 async function loadProviderCatalog(){
  try{
@@ -358,7 +358,6 @@ function managedProviderPayload(){
   enabled:$("managed-provider-original-id").value?$("managed-provider-enabled").value==="true":false,
   protocol:$("managed-provider-protocol").value,
   base_url:$("managed-provider-url").value.trim(),
-  model:$("managed-provider-model").value.trim(),
   models,
   timeout_seconds:Number($("managed-provider-timeout").value),
   api_key:$("managed-provider-api-key").value
@@ -422,9 +421,7 @@ async function editManagedProvider(id){
   $("managed-provider-timeout").value=p.timeout_seconds||60;
   $("managed-provider-api-key").value="";
   const configuredModels=p.models||[];
-  const availableModels=configuredModels.length?configuredModels:(providerCatalog.find(x=>x.provider===id)?.models||[]);
-  renderManagedModelOptions(availableModels.map(item=>typeof item==="string"?{id:item,name:item}:item),availableModels.map(item=>typeof item==="string"?item:item.id));
-  $("managed-provider-model").value=p.model||"";
+  renderManagedModelOptions(configuredModels,configuredModels);
   $("provider-form-title").textContent="ویرایش "+(p.display_name||id);$("save-managed-provider").textContent="ذخیره تغییرات";
   $("provider-management-form").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(err){notify(err.message);}
