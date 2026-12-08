@@ -429,7 +429,9 @@ async function editManagedProvider(id){
   $("managed-provider-url").value=p.base_url||"";$("managed-provider-model").value=p.model||"";
   $("managed-provider-timeout").value=p.timeout_seconds||60;
   $("managed-provider-api-key").value="";
-  renderManagedModelOptions((p.models||[]).map(id=>({id,name:id})),p.models||[]);
+  const configuredModels=p.models||[];
+  const availableModels=configuredModels.length?configuredModels:(providerCatalog.find(x=>x.provider===id)?.models||[]);
+  renderManagedModelOptions(availableModels.map(item=>typeof item==="string"?{id:item,name:item}:item),availableModels.map(item=>typeof item==="string"?item:item.id));
   $("managed-provider-model").value=p.model||"";
   $("provider-form-title").textContent="ویرایش "+(p.display_name||id);$("save-managed-provider").textContent="ذخیره تغییرات";
   $("provider-management-form").scrollIntoView({behavior:"smooth",block:"start"});
