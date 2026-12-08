@@ -494,3 +494,15 @@ Contributions should preserve the project's safety model:
 ## License
 
 This project is distributed under the license in [LICENSE](LICENSE).
+
+## Provider credentials and model selection
+
+Provider management lets you enter an API key while creating or editing a provider. Keys are stored separately in the ignored local file `config/secrets.json`; the provider-management API returns only a `has_api_key` flag and never returns the key itself. This is local plaintext storage, not Windows Credential Manager. Do not share the file or commit it. The dedicated Windows credential-store integration remains a later security task.
+
+The provider form offers a curated set of free-tier model suggestions. The list is deliberately conservative and can change as vendors update model availability and quotas. Current suggestions are based on provider documentation:
+- Groq: `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `openai/gpt-oss-safeguard-20b`, and `qwen/qwen3.8-27b`.
+- Gemini: built-in native adapter currently exposes `gemini-3.8-flash` and `gemini-3.1-flash-lite`.
+
+Free-tier access is not a guarantee of unlimited usage. Keep each account on its free tier, do not add a payment method or upgrade to a paid plan, and stop using a provider if its free allowance is unavailable. The application does not implement paid fallback. Groq publishes the model list and rate-limit details at https://console.groq.com/docs/models and https://console.groq.com/docs/rate-limits. Google publishes Gemini model-specific free-tier pricing at https://ai.google.dev/gemini-api/docs/pricing.
+
+Cerebras is intentionally not listed as a permanently free provider: its current developer trial is promotional credit and requires a payment method, so it does not meet the project's no-payment requirement.

@@ -17,7 +17,8 @@ class ProviderConfigManagerTests(unittest.TestCase):
                 "gemini": {"enabled": False, "model": "g1", "timeout_seconds": 60},
             },
         }), encoding="utf-8")
-        self.manager = ProviderConfigManager(self.path)
+        self.secrets_path = Path(self.temp_dir.name) / "secrets.json"
+        self.manager = ProviderConfigManager(self.path, self.secrets_path)
 
     def tearDown(self):
         self.temp_dir.cleanup()
@@ -79,6 +80,22 @@ class ProviderConfigManagerTests(unittest.TestCase):
     def test_default_model_must_be_in_model_list(self):
         with self.assertRaises(ProviderConfigManagerError):
             self.manager.create("example", self.definition(model="missing"))
+
+    def test_api_key_is_saved_separately_and_never_listed(self):
+        self.manager.create("example", self.definition(api_key="secret-token"))
+        settings_text = self.path.read_text(encoding="utf-8")
+        secrets_text = self.secrets_path.read_text(encoding="utf-8")
+        self.assertNotIn("secret-token", settings_text)
+        self.assertIn("secret-token", secrets_text)
+        listed = self.manager.list()
+        item = next(x for x in listed["providers"] if x["provider"] == "example")
+        self.assertTrue(item["has_api_key"])
+        self.assertNotIn("api_key", item)
+
+    def test_blank_api_key_does_not_overwrite_existing_key(self):
+        self.manager.create("example", self.definition(api_key="keep-me"))
+        self.manager.update("example", self.definition(api_key=""))
+        self.assertIn("keep-me", self.secrets_path.read_text(encoding="utf-8"))
 
     def test_settings_are_written_as_valid_json(self):
         self.manager.create("example", self.definition())
