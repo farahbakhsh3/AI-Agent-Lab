@@ -18,6 +18,7 @@ class ProviderDefinitionRequest(BaseModel):
 class ModelDiscoveryRequest(BaseModel):
     base_url: str = Field(min_length=1, max_length=500)
     api_key: str = Field(default="", max_length=4096)
+    provider_id: str | None = Field(default=None, max_length=64)
     timeout_seconds: float = Field(default=15, ge=1, le=30)
 
 class ProviderEnabledRequest(BaseModel):
