@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from app.config.provider_config import PROVIDERS_FILE
+from app.config.provider_config import PROVIDERS_FILE, SECRETS_FILE
 
 
 _PROVIDER_ID = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
@@ -71,7 +71,7 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
     elif base_url and not isinstance(base_url, str):
         raise ProviderConfigManagerError("base_url must be a string.")
 
-    clean = dict(definition)
+    clean = {key: value for key, value in definition.items() if key != 'api_key'}
     clean.update({
         "display_name": display_name.strip(),
         "enabled": enabled,
@@ -88,8 +88,9 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
 class ProviderConfigManager:
     """Atomic settings-file management. Secrets are deliberately out of scope."""
 
-    def __init__(self, path: Path = PROVIDERS_FILE) -> None:
+    def __init__(self, path: Path = PROVIDERS_FILE, secrets_path: Path = SECRETS_FILE) -> None:
         self.path = Path(path)
+        self.secrets_path = Path(secrets_path)
 
     def read(self) -> dict[str, Any]:
         if not self.path.exists():
@@ -121,10 +122,12 @@ class ProviderConfigManager:
 
     def list(self) -> dict[str, Any]:
         settings = self.read()
+        secrets = self._read_secrets()
+        secret_providers = secrets.get("providers", {})
         return {
             "default_provider": settings.get("default_provider", ""),
             "providers": [
-                {"provider": key, **value}
+                {"provider": key, **value, "has_api_key": bool(secret_providers.get(key, {}).get("api_key"))}
                 for key, value in sorted(settings["providers"].items())
                 if isinstance(value, dict)
             ],
@@ -137,7 +140,9 @@ class ProviderConfigManager:
         clean = _validate_definition(provider_id, definition)
         settings["providers"][provider_id] = clean
         self.write(settings)
-        return {"provider": provider_id, **clean}
+        if "api_key" in definition:
+            self.set_api_key(provider_id, definition.get("api_key", ""))
+        return {"provider": provider_id, **clean, "has_api_key": self.has_api_key(provider_id)}
 
     def update(self, provider_id: str, definition: dict[str, Any]) -> dict[str, Any]:
         settings = self.read()
@@ -177,6 +182,52 @@ class ProviderConfigManager:
         if provider_id in {"groq", "gemini"}:
             raise ProviderConfigManagerError("Built-in providers cannot be deleted; disable them instead.")
         del settings["providers"][provider_id]
+        secrets = self._read_secrets()
+        secrets.get("providers", {}).pop(provider_id, None)
+        self._write_secrets(secrets)
         if settings.get("default_provider") == provider_id:
             settings["default_provider"] = ""
         self.write(settings)
+ 
+    def _read_secrets(self) -> dict[str, Any]:
+        if not self.secrets_path.exists():
+            return {"providers": {}}
+        try:
+            value = json.loads(self.secrets_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ProviderConfigManagerError("Provider secrets file is unreadable or invalid JSON.") from exc
+        if not isinstance(value, dict) or not isinstance(value.get("providers", {}), dict):
+            raise ProviderConfigManagerError("Provider secrets must contain an object-valued providers section.")
+        value.setdefault("providers", {})
+        return value
+
+    def _write_secrets(self, secrets: dict[str, Any]) -> None:
+        self.secrets_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(secrets, ensure_ascii=False, indent=2) + "\n"
+        fd, temporary = tempfile.mkstemp(prefix=".secrets-", suffix=".tmp", dir=str(self.secrets_path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.secrets_path)
+        except OSError as exc:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+            raise ProviderConfigManagerError("Could not save provider secrets atomically.") from exc
+
+    def has_api_key(self, provider_id: str) -> bool:
+        secret = self._read_secrets()["providers"].get(provider_id, {})
+        return isinstance(secret, dict) and bool(secret.get("api_key"))
+
+    def set_api_key(self, provider_id: str, api_key: str) -> None:
+        if not isinstance(api_key, str) or len(api_key) > 4096:
+            raise ProviderConfigManagerError("api_key must be a string up to 4096 characters.")
+        secrets = self._read_secrets()
+        if api_key.strip():
+            secrets["providers"][provider_id] = {"api_key": api_key.strip()}
+        else:
+            secrets["providers"].pop(provider_id, None)
+        self._write_secrets(secrets)
