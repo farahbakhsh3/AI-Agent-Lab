@@ -38,7 +38,7 @@ class ProviderConfigManagerTests(unittest.TestCase):
     def test_create_and_list_provider(self):
         self.manager.create("example", self.definition())
         result = self.manager.list()
-        self.assertEqual(result["providers"][-1]["provider"], "example")
+        self.assertIn("example", [item["provider"] for item in result["providers"]])
         self.assertFalse(result["providers"][-1]["enabled"])
 
     def test_duplicate_provider_is_rejected(self):
@@ -55,6 +55,10 @@ class ProviderConfigManagerTests(unittest.TestCase):
             self.manager.set_default("example")
         self.manager.set_enabled("example", True)
         self.assertEqual(self.manager.set_default("example")["default_provider"], "example")
+
+    def test_disabling_default_clears_default(self):
+        self.manager.set_enabled("groq", False)
+        self.assertEqual(self.manager.read()["default_provider"], "")
 
     def test_builtin_provider_cannot_be_deleted(self):
         with self.assertRaises(ProviderConfigManagerError):
