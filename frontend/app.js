@@ -60,13 +60,13 @@ async function submitResponse(){
 function showSection(name){
  document.querySelectorAll(".section").forEach(s=>s.classList.add("hidden"));
  $(`${name}-section`).classList.remove("hidden");
- document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
- $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",workflows:"گردش‌کار چندایجنتی",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد",backups:"نسخه‌های پشتیبان و تغییرات"})[name]||"AI Agent Lab";
+ $("provider-management-form").addEventListener("submit",saveManagedProvider);\n$("reset-managed-provider").addEventListener("click",resetManagedProviderForm);\n$("refresh-managed-providers").addEventListener("click",()=>loadManagedProviders().catch(e=>notify(e.message)));\ndocument.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.section===name));
+ $("page-title").textContent=({dashboard:"داشبورد",tasks:"مدیریت وظایف",workflows:"گردش‌کار چندایجنتی",agents:"ایجنت‌ها",memory:"مدیریت حافظه",code:"تولید و بازبینی کد",backups:"نسخه‌های پشتیبان و تغییرات",providers:"مدیریت Providerها"})[name]||"AI Agent Lab";
  $("execution-panel").classList.add("hidden");
  if(name==="memory")loadMemory().catch(e=>notify(e.message));
  if(name==="workflows"&&!activeWorkflowId){$("workflow-prompt").value="";$("workflow-response").value="";}
  if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
- if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}
+ if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}\n if(name==="providers")loadManagedProviders().catch(e=>notify(e.message));
 }
 
 /* Memory management */
@@ -336,7 +336,85 @@ async function submitWorkflowResponse(){
  }catch(err){notify(err.message);button.disabled=false;}
 }
 
-/* Event handlers */
+
+/* Provider configuration management (API credentials are handled separately). */
+function resetManagedProviderForm(){
+ $("provider-management-form").reset();
+ $("managed-provider-original-id").value="";
+ $("managed-provider-id").disabled=false;
+ $("managed-provider-timeout").value="60";
+ $("provider-form-title").textContent="افزودن Provider";
+ $("save-managed-provider").textContent="ذخیره Provider";
+}
+function managedProviderPayload(){
+ const models=$("managed-provider-models").value.split(",").map(x=>x.trim()).filter(Boolean);
+ return {
+  display_name:$("managed-provider-name").value.trim(),
+  enabled:false,
+  protocol:$("managed-provider-protocol").value,
+  base_url:$("managed-provider-url").value.trim(),
+  model:$("managed-provider-model").value.trim(),
+  models,
+  timeout_seconds:Number($("managed-provider-timeout").value)
+ };
+}
+async function loadManagedProviders(){
+ const result=await apiRequest(API+"/provider-management");
+ const providers=result.providers||[];
+ if(!providers.length){$("managed-provider-list").innerHTML='<div class="empty-state">Providerی ثبت نشده است.</div>';return;}
+ $("managed-provider-list").innerHTML=providers.map(p=>`
+  <article class="artifact-card">
+   <div><strong>${esc(p.display_name||p.provider)}</strong><span class="artifact-status">${p.enabled?"فعال":"غیرفعال"} ${result.default_provider===p.provider?" · پیش‌فرض":""}</span></div>
+   <small>ID: ${esc(p.provider)} · Protocol: ${esc(p.protocol)} · Model: ${esc(p.model||"—")} · Models: ${(p.models||[]).length}</small>
+   <div class="artifact-actions">
+    <button class="task-action" data-provider-edit="${esc(p.provider)}" type="button">ویرایش</button>
+    <button class="secondary-button" data-provider-enabled="${esc(p.provider)}" data-enabled="${!p.enabled}" type="button">${p.enabled?"غیرفعال‌سازی":"فعال‌سازی"}</button>
+    ${p.enabled&&result.default_provider!==p.provider?`<button class="secondary-button" data-provider-default="${esc(p.provider)}" type="button">انتخاب پیش‌فرض</button>`:""}
+    ${!["groq","gemini"].includes(p.provider)?`<button class="danger-button" data-provider-delete="${esc(p.provider)}" type="button">حذف</button>`:""}
+   </div>
+  </article>`).join("");
+}
+async function saveManagedProvider(e){
+ e.preventDefault();const button=$("save-managed-provider");button.disabled=true;
+ try{
+  const original=$("managed-provider-original-id").value;
+  const id=$("managed-provider-id").value.trim();
+  const payload=managedProviderPayload();
+  if(original){
+   if(id!==original)throw new Error("شناسه Provider پس از ایجاد قابل تغییر نیست.");
+   await apiRequest(API+`/provider-management/${encodeURIComponent(original)}`,{method:"PUT",body:JSON.stringify(payload)});
+  }else{
+   await apiRequest(API+`/provider-management?provider_id=${encodeURIComponent(id)}`,{method:"POST",body:JSON.stringify(payload)});
+  }
+  resetManagedProviderForm();await loadManagedProviders();await loadProviderCatalog();notify("تنظیمات Provider ذخیره شد.");
+ }catch(err){notify(err.message);}finally{button.disabled=false;}
+}
+async function editManagedProvider(id){
+ try{
+  const result=await apiRequest(API+"/provider-management");
+  const p=(result.providers||[]).find(x=>x.provider===id);if(!p)return;
+  $("managed-provider-original-id").value=id;$("managed-provider-id").value=id;$("managed-provider-id").disabled=true;
+  $("managed-provider-name").value=p.display_name||id;$("managed-provider-protocol").value=p.protocol;
+  $("managed-provider-url").value=p.base_url||"";$("managed-provider-model").value=p.model||"";
+  $("managed-provider-models").value=(p.models||[]).join(", ");$("managed-provider-timeout").value=p.timeout_seconds||60;
+  $("provider-form-title").textContent="ویرایش "+(p.display_name||id);$("save-managed-provider").textContent="ذخیره تغییرات";
+  $("provider-management-form").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(err){notify(err.message);}
+}
+async function setManagedProviderEnabled(id,enabled){
+ try{await apiRequest(API+`/provider-management/${encodeURIComponent(id)}/enabled`,{method:"PATCH",body:JSON.stringify({enabled})});await loadManagedProviders();await loadProviderCatalog();notify("وضعیت Provider تغییر کرد.");}
+ catch(err){notify(err.message);}
+}
+async function setManagedProviderDefault(id){
+ try{await apiRequest(API+`/provider-management/default/${encodeURIComponent(id)}`,{method:"PUT"});await loadManagedProviders();await loadProviderCatalog();notify("Provider پیش‌فرض تغییر کرد.");}
+ catch(err){notify(err.message);}
+}
+async function deleteManagedProvider(id){
+ if(!confirm(`Provider «${id}» حذف شود؟ این عملیات قابل بازگشت نیست.`))return;
+ try{await apiRequest(API+`/provider-management/${encodeURIComponent(id)}`,{method:"DELETE"});await loadManagedProviders();await loadProviderCatalog();notify("Provider حذف شد.");}
+ catch(err){notify(err.message);}
+}
+\n/* Event handlers */
 $("task-form").addEventListener("submit",createTask);
 $("workflow-form").addEventListener("submit",createWorkflow);
 $("load-workflow").addEventListener("click",loadWorkflow);
@@ -375,7 +453,7 @@ document.addEventListener("click",e=>{
  const ap=e.target.closest("[data-artifact-preview]");if(ap){previewArtifact(Number(ap.dataset.artifactPreview)).catch(err=>notify(err.message));return;}
  const aa=e.target.closest("[data-artifact-approve]");if(aa){changeArtifactState(Number(aa.dataset.artifactApprove),"approve");return;}
  const ar=e.target.closest("[data-artifact-reject]");if(ar){changeArtifactState(Number(ar.dataset.artifactReject),"reject");return;}
- const as=e.target.closest("[data-artifact-save]");if(as)changeArtifactState(Number(as.dataset.artifactSave),"save");
+ const as=e.target.closest("[data-artifact-save]");if(as){changeArtifactState(Number(as.dataset.artifactSave),"save");return;}\n const pe=e.target.closest("[data-provider-edit]");if(pe){editManagedProvider(pe.dataset.providerEdit);return;}\n const pen=e.target.closest("[data-provider-enabled]");if(pen){setManagedProviderEnabled(pen.dataset.providerEnabled,pen.dataset.enabled==="true");return;}\n const pd=e.target.closest("[data-provider-default]");if(pd){setManagedProviderDefault(pd.dataset.providerDefault);return;}\n const pdel=e.target.closest("[data-provider-delete]");if(pdel)deleteManagedProvider(pdel.dataset.providerDelete);
 });
 async function initialize(){
  updateMemoryScopeFields();
