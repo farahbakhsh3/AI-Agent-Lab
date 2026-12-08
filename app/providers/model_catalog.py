@@ -10,9 +10,7 @@ FREE_MODEL_CATALOG: dict[str, dict[str, Any]] = {
         "base_url": "https://api.groq.com/openai/v1",
         "models": [
             {"id": "openai/gpt-oss-20b", "name": "GPT OSS 20B"},
-            {"id": "openai/gpt-oss-120b", "name": "GPT OSS 120B"},
-            {"id": "llama-3.3-70b-versatile", "name": "Llama 3.3 70B"},
-            {"id": "qwen/qwen3-32b", "name": "Qwen 3 32B"},
+            {"id": "qwen/qwen3.8-27b", "name": "Qwen 3.8 27B"},
         ],
     },
     "cerebras": {
@@ -23,20 +21,11 @@ FREE_MODEL_CATALOG: dict[str, dict[str, Any]] = {
             {"id": "qwen-3-32b", "name": "Qwen 3 32B"},
         ],
     },
-    "sambanova": {
-        "display_name": "SambaNova",
-        "base_url": "https://api.sambanova.ai/v1",
-        "models": [
-            {"id": "Meta-Llama-3.3-70B-Instruct", "name": "Llama 3.3 70B Instruct"},
-            {"id": "Qwen3-32B", "name": "Qwen 3 32B"},
-        ],
-    },
-    "gemini": {
+        "gemini": {
         "display_name": "Google Gemini",
         "base_url": "",
         "models": [
-            {"id": "gemini-2.5-flash", "name": "Gemini 2.5 Flash"},
-            {"id": "gemini-2.5-flash-lite", "name": "Gemini 2.5 Flash-Lite"},
+            {"id": "gemini-3.8-flash", "name": "Gemini 3.8 Flash"},
         ],
     },
 }
