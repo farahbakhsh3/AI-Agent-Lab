@@ -11,10 +11,10 @@ class ProviderConfigManagerTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.path = Path(self.temp_dir.name) / "providers.json"
         self.path.write_text(json.dumps({
-            "default_provider": "groq",
+            "default_provider": "",
             "providers": {
-                "groq": {"enabled": True, "model": "m1", "timeout_seconds": 60},
-                "gemini": {"enabled": False, "model": "g1", "timeout_seconds": 60},
+                "groq": {"enabled": False, "models": [], "timeout_seconds": 60},
+                "gemini": {"enabled": False, "models": [], "timeout_seconds": 60},
             },
         }), encoding="utf-8")
         self.secrets_path = Path(self.temp_dir.name) / "secrets.json"
@@ -25,23 +25,23 @@ class ProviderConfigManagerTests(unittest.TestCase):
 
     def definition(self, **overrides):
         value = {
-            "display_name": "Example",
-            "enabled": False,
+            "display_name": "Example", "enabled": False,
             "protocol": "openai_chat_completions",
             "base_url": "https://api.example.com/v1",
-            "model": "model-a",
-            "models": ["model-a", "model-b"],
-            "timeout_seconds": 30,
+            "models": ["model-a", "model-b"], "timeout_seconds": 30,
         }
         value.update(overrides)
         return value
 
-    def test_create_and_list_provider(self):
+    def test_create_and_list_without_model_default(self):
         self.manager.create("example", self.definition())
-        result = self.manager.list()
-        self.assertIn("example", [item["provider"] for item in result["providers"]])
-        example = next(item for item in result["providers"] if item["provider"] == "example")
-        self.assertFalse(example["enabled"])
+        item = next(x for x in self.manager.list()["providers"] if x["provider"] == "example")
+        self.assertEqual(item["models"], ["model-a", "model-b"])
+        self.assertNotIn("model", item)
+
+    def test_empty_model_selection_is_rejected(self):
+        with self.assertRaises(ProviderConfigManagerError):
+            self.manager.create("example", self.definition(models=[]))
 
     def test_duplicate_provider_is_rejected(self):
         with self.assertRaises(ProviderConfigManagerError):
@@ -51,7 +51,7 @@ class ProviderConfigManagerTests(unittest.TestCase):
         with self.assertRaises(ProviderConfigManagerError):
             self.manager.create("../bad", self.definition())
 
-    def test_default_must_be_enabled(self):
+    def test_default_provider_must_be_enabled(self):
         self.manager.create("example", self.definition())
         with self.assertRaises(ProviderConfigManagerError):
             self.manager.set_default("example")
@@ -77,18 +77,16 @@ class ProviderConfigManagerTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ProviderConfigManagerError):
                 self.manager.create("example", self.definition(base_url=url))
 
-    def test_default_model_must_be_in_model_list(self):
-        with self.assertRaises(ProviderConfigManagerError):
-            self.manager.create("example", self.definition(model="missing"))
+    def test_legacy_model_default_is_discarded(self):
+        self.manager.create("example", self.definition(model="model-a"))
+        saved = self.manager.read()["providers"]["example"]
+        self.assertNotIn("model", saved)
 
     def test_api_key_is_saved_separately_and_never_listed(self):
         self.manager.create("example", self.definition(api_key="secret-token"))
-        settings_text = self.path.read_text(encoding="utf-8")
-        secrets_text = self.secrets_path.read_text(encoding="utf-8")
-        self.assertNotIn("secret-token", settings_text)
-        self.assertIn("secret-token", secrets_text)
-        listed = self.manager.list()
-        item = next(x for x in listed["providers"] if x["provider"] == "example")
+        self.assertNotIn("secret-token", self.path.read_text(encoding="utf-8"))
+        self.assertIn("secret-token", self.secrets_path.read_text(encoding="utf-8"))
+        item = next(x for x in self.manager.list()["providers"] if x["provider"] == "example")
         self.assertTrue(item["has_api_key"])
         self.assertNotIn("api_key", item)
 
@@ -99,8 +97,7 @@ class ProviderConfigManagerTests(unittest.TestCase):
 
     def test_settings_are_written_as_valid_json(self):
         self.manager.create("example", self.definition())
-        parsed = json.loads(self.path.read_text(encoding="utf-8"))
-        self.assertIn("example", parsed["providers"])
+        self.assertIn("example", json.loads(self.path.read_text(encoding="utf-8"))["providers"])
 
 
 if __name__ == "__main__":

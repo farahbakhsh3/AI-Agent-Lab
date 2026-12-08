@@ -73,17 +73,15 @@
 
 <section id="providers-section" class="section hidden">
  <div class="panel">
-  <div class="panel-header"><div><h2 id="provider-form-title">افزودن Provider</h2><p class="panel-description">کلید API در فایل جداگانه secrets.json ذخیره می‌شود و هرگز در پاسخ API نمایش داده نمی‌شود. مدل‌های پیشنهادی را انتخاب کن؛ وضعیت رایگان و سهمیه باید در سایت سرویس‌دهنده بررسی شود.</p></div></div>
+  <div class="panel-header"><div><h2 id="provider-form-title">افزودن Provider</h2><p class="panel-description">کلید API در فایل جداگانه secrets.json ذخیره می‌شود. Base URL را وارد کن و با دریافت مدل‌ها، مدل‌های ارائه‌شده توسط API را انتخاب کن.</p></div></div>
   <form id="provider-management-form">
    <input type="hidden" id="managed-provider-original-id"><input type="hidden" id="managed-provider-enabled" value="false">
    <div class="form-grid">
     <div><label for="managed-provider-id">شناسه یکتا</label><input id="managed-provider-id" required maxlength="64" pattern="[a-z][a-z0-9_-]{1,63}" placeholder="مثلاً deepseek"></div>
     <div><label for="managed-provider-name">نام نمایشی</label><input id="managed-provider-name" required maxlength="100" placeholder="مثلاً Cerebras"></div>
-    <div><label for="managed-provider-preset">الگوی Provider / مدل‌های پیشنهادی</label><select id="managed-provider-preset"><option value="">انتخاب الگو...</option></select></div>
-    <div><label for="managed-provider-protocol">پروتکل</label><select id="managed-provider-protocol"><option value="openai_chat_completions">OpenAI Chat Completions</option><option value="gemini_native">Gemini Native (فقط Provider داخلی)</option></select></div>
+    <div><label for="managed-provider-protocol">پروتکل</label><select id="managed-provider-protocol"><option value="openai_chat_completions">OpenAI Chat Completions-compatible</option></select></div>
     <div><label for="managed-provider-url">Base URL</label><input id="managed-provider-url" type="url" maxlength="500" placeholder="https://api.example.com/v1"></div>
-    <div><label for="managed-provider-model">مدل پیش‌فرض</label><select id="managed-provider-model" required><option value="">ابتدا مدل‌ها را انتخاب کن</option></select></div>
-    <div class="full-width"><label>مدل‌های قابل استفاده (تیک بزن)</label><div class="form-grid"><input id="managed-provider-new-model" maxlength="200" placeholder="شناسه مدل جدید برای Provider سفارشی"><button class="secondary-button" id="add-managed-provider-model" type="button">افزودن مدل</button></div><div id="managed-provider-model-options" class="artifact-list"><div class="empty-state">ابتدا یک الگو انتخاب کن یا مدل‌ها را از Provider وارد کن.</div></div></div>
+    <div class="full-width"><div class="form-actions"><button class="secondary-button" id="discover-managed-provider-models" type="button">دریافت مدل‌ها از API</button><span id="managed-provider-discovery-status" class="panel-description">ابتدا Base URL و در صورت نیاز کلید API را وارد کن.</span></div><label>مدل‌های ارائه‌شده توسط API (انتخاب با تیک)</label><div id="managed-provider-model-options" class="artifact-list"><div class="empty-state">هنوز مدلی دریافت نشده است.</div></div></div>
     <div class="full-width"><label for="managed-provider-api-key">کلید API</label><input id="managed-provider-api-key" type="password" maxlength="4096" autocomplete="new-password" placeholder="کلید API را وارد کن؛ در ویرایش خالی بماند تا کلید فعلی حفظ شود"></div>
     <div><label for="managed-provider-timeout">مهلت درخواست (ثانیه)</label><input id="managed-provider-timeout" type="number" min="1" max="300" value="60" required></div>
    </div>
