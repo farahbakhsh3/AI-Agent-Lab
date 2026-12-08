@@ -158,7 +158,9 @@ class ProviderConfigManager:
         clean = _validate_definition(provider_id, definition)
         settings["providers"][provider_id] = clean
         self.write(settings)
-        return {"provider": provider_id, **clean}
+        if definition.get("api_key"):
+            self.set_api_key(provider_id, definition["api_key"])
+        return {"provider": provider_id, **clean, "has_api_key": self.has_api_key(provider_id)}
 
     def set_enabled(self, provider_id: str, enabled: bool) -> dict[str, Any]:
         settings = self.read()
