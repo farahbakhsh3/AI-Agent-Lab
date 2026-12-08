@@ -40,15 +40,17 @@ class ProviderRegistry:
         if protocol == "groq_native":
             raise ProviderRegistryError("Unsupported protocol identifier.")
         if name == "groq" and protocol == "openai_chat_completions":
-            adapter = GroqFreeProvider(api_key=api_key, timeout_seconds=timeout)
-            available = adapter.available_models()
-            configured_models = definition.get("models")
-            models = [item for item in available if item in configured_models] if isinstance(configured_models, list) and configured_models else available
+            configured_models = definition.get("models", [])
+            if not isinstance(configured_models, list) or not all(isinstance(item, str) for item in configured_models):
+                raise ProviderRegistryError(f"Invalid model selection for provider: {name}")
+            models = [item for item in GroqFreeProvider.available_models() if item in configured_models]
+            adapter = GroqFreeProvider(api_key=api_key, timeout_seconds=timeout, allowed_models=models)
         elif name == "gemini" and protocol == "gemini_native":
-            adapter = GeminiFreeProvider(api_key=api_key, timeout_seconds=timeout)
-            available = adapter.available_models()
-            configured_models = definition.get("models")
-            models = [item for item in available if item in configured_models] if isinstance(configured_models, list) and configured_models else available
+            configured_models = definition.get("models", [])
+            if not isinstance(configured_models, list) or not all(isinstance(item, str) for item in configured_models):
+                raise ProviderRegistryError(f"Invalid model selection for provider: {name}")
+            models = [item for item in GeminiFreeProvider.available_models() if item in configured_models]
+            adapter = GeminiFreeProvider(api_key=api_key, timeout_seconds=timeout, allowed_models=models)
             if model and model not in models:
                 raise ProviderRegistryError(f"Default model is not enabled for provider: {name}")
         elif protocol == "openai_chat_completions":
