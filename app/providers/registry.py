@@ -42,10 +42,18 @@ class ProviderRegistry:
             raise ProviderRegistryError("Unsupported protocol identifier.")
         if name == "groq" and protocol == "openai_chat_completions":
             adapter = GroqFreeProvider(api_key=api_key, model=model or "openai/gpt-oss-20b", timeout_seconds=timeout)
-            models = adapter.available_models()
+            available = adapter.available_models()
+            configured_models = definition.get("models")
+            models = [item for item in available if item in configured_models] if isinstance(configured_models, list) and configured_models else available
+            if model and model not in models:
+                raise ProviderRegistryError(f"Default model is not enabled for provider: {name}")
         elif name == "gemini" and protocol == "gemini_native":
             adapter = GeminiFreeProvider(api_key=api_key, model=model or "gemini-3.8-flash", timeout_seconds=timeout)
-            models = adapter.available_models()
+            available = adapter.available_models()
+            configured_models = definition.get("models")
+            models = [item for item in available if item in configured_models] if isinstance(configured_models, list) and configured_models else available
+            if model and model not in models:
+                raise ProviderRegistryError(f"Default model is not enabled for provider: {name}")
         elif protocol == "openai_chat_completions":
             base_url = definition.get("base_url", "")
             models = definition.get("models", [])
