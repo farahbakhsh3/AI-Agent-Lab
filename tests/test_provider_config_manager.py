@@ -39,7 +39,8 @@ class ProviderConfigManagerTests(unittest.TestCase):
         self.manager.create("example", self.definition())
         result = self.manager.list()
         self.assertIn("example", [item["provider"] for item in result["providers"]])
-        self.assertFalse(result["providers"][-1]["enabled"])
+        example = next(item for item in result["providers"] if item["provider"] == "example")
+        self.assertFalse(example["enabled"])
 
     def test_duplicate_provider_is_rejected(self):
         with self.assertRaises(ProviderConfigManagerError):
