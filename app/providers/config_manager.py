@@ -147,8 +147,8 @@ class ProviderConfigManager:
         clean = _validate_definition(provider_id, definition)
         settings["providers"][provider_id] = clean
         self.write(settings)
-        if "api_key" in definition:
-            self.set_api_key(provider_id, definition.get("api_key", ""))
+        if definition.get("api_key"):
+            self.set_api_key(provider_id, definition["api_key"])
         return {"provider": provider_id, **clean, "has_api_key": self.has_api_key(provider_id)}
 
     def update(self, provider_id: str, definition: dict[str, Any]) -> dict[str, Any]:
