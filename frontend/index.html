@@ -83,7 +83,7 @@
     <div><label for="managed-provider-protocol">پروتکل</label><select id="managed-provider-protocol"><option value="openai_chat_completions">OpenAI Chat Completions</option><option value="gemini_native">Gemini Native (فقط Provider داخلی)</option></select></div>
     <div><label for="managed-provider-url">Base URL</label><input id="managed-provider-url" type="url" maxlength="500" placeholder="https://api.example.com/v1"></div>
     <div><label for="managed-provider-model">مدل پیش‌فرض</label><select id="managed-provider-model" required><option value="">ابتدا مدل‌ها را انتخاب کن</option></select></div>
-    <div class="full-width"><label>مدل‌های قابل استفاده (تیک بزن)</label><div id="managed-provider-model-options" class="artifact-list"><div class="empty-state">ابتدا یک الگو انتخاب کن یا مدل‌ها را از Provider وارد کن.</div></div></div>
+    <div class="full-width"><label>مدل‌های قابل استفاده (تیک بزن)</label><div class="form-grid"><input id="managed-provider-new-model" maxlength="200" placeholder="شناسه مدل جدید برای Provider سفارشی"><button class="secondary-button" id="add-managed-provider-model" type="button">افزودن مدل</button></div><div id="managed-provider-model-options" class="artifact-list"><div class="empty-state">ابتدا یک الگو انتخاب کن یا مدل‌ها را از Provider وارد کن.</div></div></div>
     <div class="full-width"><label for="managed-provider-api-key">کلید API</label><input id="managed-provider-api-key" type="password" maxlength="4096" autocomplete="new-password" placeholder="کلید API را وارد کن؛ در ویرایش خالی بماند تا کلید فعلی حفظ شود"></div>
     <div><label for="managed-provider-timeout">مهلت درخواست (ثانیه)</label><input id="managed-provider-timeout" type="number" min="1" max="300" value="60" required></div>
    </div>
