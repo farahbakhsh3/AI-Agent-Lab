@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.providers.config_manager import ProviderConfigManager, ProviderConfigManagerError
+from app.providers.model_catalog import get_free_model_catalog
 
 
 router = APIRouter(prefix="/provider-management", tags=["Provider Management"])
@@ -17,6 +18,7 @@ class ProviderDefinitionRequest(BaseModel):
     model: str = ""
     models: list[str] = Field(default_factory=list)
     timeout_seconds: float = Field(default=60, ge=1, le=300)
+    api_key: str = Field(default="", max_length=4096)
 
 
 class ProviderEnabledRequest(BaseModel):
@@ -86,3 +88,8 @@ def delete_provider(provider_id: str) -> None:
         _manager().delete(provider_id)
     except (ProviderConfigManagerError, KeyError) as exc:
         _handle_error(exc)
+
+
+@router.get("/model-catalog")
+def model_catalog() -> dict[str, Any]:
+    return get_free_model_catalog()
