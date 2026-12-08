@@ -93,7 +93,7 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
 
 
 class ProviderConfigManager:
-    """Atomic settings-file management. Secrets are deliberately out of scope."""
+    """Atomic provider settings and separate local API-key file management."""
 
     def __init__(self, path: Path = PROVIDERS_FILE, secrets_path: Path = SECRETS_FILE) -> None:
         self.path = Path(path)
@@ -131,6 +131,8 @@ class ProviderConfigManager:
         settings = self.read()
         secrets = self._read_secrets()
         secret_providers = secrets.get("providers", {})
+        if not isinstance(secret_providers, dict):
+            raise ProviderConfigManagerError("Provider secrets must contain an object-valued providers section.")
         return {
             "default_provider": settings.get("default_provider", ""),
             "providers": [
