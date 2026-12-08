@@ -51,8 +51,6 @@ class ProviderRegistry:
                 raise ProviderRegistryError(f"Invalid model selection for provider: {name}")
             models = [item for item in GeminiFreeProvider.available_models() if item in configured_models]
             adapter = GeminiFreeProvider(api_key=api_key, timeout_seconds=timeout, allowed_models=models)
-            if model and model not in models:
-                raise ProviderRegistryError(f"Default model is not enabled for provider: {name}")
         elif protocol == "openai_chat_completions":
             base_url = definition.get("base_url", "")
             models = definition.get("models", [])
