@@ -10,17 +10,12 @@ FREE_MODEL_CATALOG: dict[str, dict[str, Any]] = {
         "base_url": "https://api.groq.com/openai/v1",
         "models": [
             {"id": "openai/gpt-oss-20b", "name": "GPT OSS 20B"},
+            {"id": "openai/gpt-oss-120b", "name": "GPT OSS 120B"},
+            {"id": "openai/gpt-oss-safeguard-20b", "name": "GPT OSS Safeguard 20B"},
             {"id": "qwen/qwen3.8-27b", "name": "Qwen 3.8 27B"},
         ],
     },
-    "cerebras": {
-        "display_name": "Cerebras",
-        "base_url": "https://api.cerebras.ai/v1",
-        "models": [
-            {"id": "llama-3.3-70b", "name": "Llama 3.3 70B"},
-            {"id": "qwen-3-32b", "name": "Qwen 3 32B"},
-        ],
-    },
+
     }
 
 
