@@ -28,7 +28,7 @@ class GroqFreeProvider:
         client: httpx.Client | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
-        self.model = (model or "openai/gpt-oss-20b").strip()
+        self.model = (model or "").strip()
         self.timeout_seconds = timeout_seconds
         self.client = client
 
@@ -43,7 +43,9 @@ class GroqFreeProvider:
         if not self.api_key:
             raise CloudProviderError("Groq API key is not configured in config/secrets.json.", 503)
 
-        selected_model = (model or self.model).strip()
+        selected_model = (model or "").strip()
+        if not selected_model:
+            raise CloudProviderError("Select a model before sending the request.", 400)
         if selected_model not in self.ALLOWED_MODELS:
             raise CloudProviderError("The selected model is not in the free-model allowlist.", 400)
         if not prompt or not prompt.strip():
