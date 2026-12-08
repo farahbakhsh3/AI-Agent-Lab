@@ -393,7 +393,7 @@ async function editManagedProvider(id){
  try{
   const result=await apiRequest(API+"/provider-management");
   const p=(result.providers||[]).find(x=>x.provider===id);if(!p)return;
-  $("managed-provider-original-id").value=id;$("managed-provider-id").value=id;$("managed-provider-id").disabled=true;
+  $("managed-provider-original-id").value=id;$("managed-provider-enabled").value=String(!!p.enabled);$("managed-provider-id").value=id;$("managed-provider-id").disabled=true;
   $("managed-provider-name").value=p.display_name||id;$("managed-provider-protocol").value=p.protocol;
   $("managed-provider-url").value=p.base_url||"";$("managed-provider-model").value=p.model||"";
   $("managed-provider-models").value=(p.models||[]).join(", ");$("managed-provider-timeout").value=p.timeout_seconds||60;
