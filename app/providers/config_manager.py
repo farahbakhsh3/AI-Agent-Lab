@@ -38,7 +38,11 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
         raise ProviderConfigManagerError("display_name must contain 1-100 characters.")
     if not isinstance(enabled, bool):
         raise ProviderConfigManagerError("enabled must be a boolean.")
-    if protocol not in _ALLOWED_PROTOCOLS:
+    if provider_id in {"groq", "gemini"}:
+        protocol = definition.get("protocol", "openai_chat_completions" if provider_id == "groq" else "gemini_native")
+        if protocol not in {"openai_chat_completions", "gemini_native"}:
+            raise ProviderConfigManagerError("Unsupported built-in provider protocol.")
+    elif protocol not in _ALLOWED_PROTOCOLS:
         raise ProviderConfigManagerError("Unsupported provider protocol.")
     if not isinstance(model, str) or len(model) > 200:
         raise ProviderConfigManagerError("model must be a string up to 200 characters.")
@@ -53,7 +57,10 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
     if model and models and model not in models:
         raise ProviderConfigManagerError("The default model must be included in models.")
 
-    if protocol == "openai_chat_completions":
+    if provider_id in {"groq", "gemini"}:
+        if base_url and not isinstance(base_url, str):
+            raise ProviderConfigManagerError("base_url must be a string.")
+    elif protocol == "openai_chat_completions":
         parsed = urlparse(base_url)
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ProviderConfigManagerError("Custom provider base_url must be HTTPS without credentials, query, or fragment.")
@@ -127,7 +134,7 @@ class ProviderConfigManager:
         return {
             "default_provider": settings.get("default_provider", ""),
             "providers": [
-                {"provider": key, **value, "has_api_key": bool(secret_providers.get(key, {}).get("api_key"))}
+                {"provider": key, **value, "has_api_key": bool(secret_providers.get(key, {}).get("api_key")) if isinstance(secret_providers.get(key, {}), dict) else False}
                 for key, value in sorted(settings["providers"].items())
                 if isinstance(value, dict)
             ],
