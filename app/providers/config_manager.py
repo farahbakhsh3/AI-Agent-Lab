@@ -13,10 +13,6 @@ from app.config.provider_config import PROVIDERS_FILE
 _PROVIDER_ID = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 _ALLOWED_PROTOCOLS = {
     "openai_chat_completions",
-    "gemini_native",
-    "openai_responses",
-    "anthropic_messages",
-    "manual_cloud_bridge",
 }
 
 
