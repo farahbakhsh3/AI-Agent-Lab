@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import os
 import re
@@ -65,6 +66,12 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
         host = parsed.hostname.lower().rstrip(".")
         if host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
             raise ProviderConfigManagerError("Local provider endpoints are not allowed.")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            address = None
+        if address is not None and not address.is_global:
+            raise ProviderConfigManagerError("Non-public IP addresses are not allowed as provider endpoints.")
     elif base_url and not isinstance(base_url, str):
         raise ProviderConfigManagerError("base_url must be a string.")
 
@@ -152,6 +159,8 @@ class ProviderConfigManager:
         if not isinstance(enabled, bool):
             raise ProviderConfigManagerError("enabled must be a boolean.")
         settings["providers"][provider_id]["enabled"] = enabled
+        if not enabled and settings.get("default_provider") == provider_id:
+            settings["default_provider"] = ""
         self.write(settings)
         return {"provider": provider_id, "enabled": enabled}
 
