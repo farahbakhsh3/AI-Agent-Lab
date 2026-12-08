@@ -26,11 +26,13 @@ class GroqFreeProvider:
         model: str | None = None,
         timeout_seconds: float = 60.0,
         client: httpx.Client | None = None,
+        allowed_models: list[str] | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
         self.model = (model or "").strip()
         self.timeout_seconds = timeout_seconds
         self.client = client
+        self.allowed_models = frozenset(allowed_models if allowed_models is not None else self.ALLOWED_MODELS)
 
     @classmethod
     def available_models(cls) -> list[str]:
@@ -46,7 +48,7 @@ class GroqFreeProvider:
         selected_model = (model or "").strip()
         if not selected_model:
             raise CloudProviderError("Select a model before sending the request.", 400)
-        if selected_model not in self.ALLOWED_MODELS:
+        if selected_model not in self.allowed_models:
             raise CloudProviderError("The selected model is not in the free-model allowlist.", 400)
         if not prompt or not prompt.strip():
             raise CloudProviderError("Prompt cannot be empty.", 400)
