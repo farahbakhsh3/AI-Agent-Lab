@@ -54,6 +54,8 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
         raise ProviderConfigManagerError("Model IDs must be unique.")
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 1 <= timeout <= 300:
         raise ProviderConfigManagerError("timeout_seconds must be between 1 and 300.")
+    if provider_id not in {"groq", "gemini"} and (not models or not model or model not in models):
+        raise ProviderConfigManagerError("A custom provider must have at least one enabled model and a default selected from that list.")
     if model and models and model not in models:
         raise ProviderConfigManagerError("The default model must be included in models.")
 
