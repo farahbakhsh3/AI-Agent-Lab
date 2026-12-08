@@ -417,7 +417,7 @@ async function editManagedProvider(id){
   const p=(result.providers||[]).find(x=>x.provider===id);if(!p)return;
   $("managed-provider-original-id").value=id;$("managed-provider-enabled").value=String(!!p.enabled);$("managed-provider-id").value=id;$("managed-provider-id").disabled=true;
   $("managed-provider-name").value=p.display_name||id;$("managed-provider-protocol").value=p.protocol;
-  $("managed-provider-url").value=p.base_url||"";
+  $("managed-provider-url").value=p.base_url||(id==="groq"?"https://api.groq.com/openai/v1":"");
   $("managed-provider-timeout").value=p.timeout_seconds||60;
   $("managed-provider-api-key").value="";
   const configuredModels=p.models||[];
