@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from app.config.provider_config import PROVIDERS_FILE, load_provider_settings
+from app.config.provider_config import PROVIDERS_FILE
 
 
 _PROVIDER_ID = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
