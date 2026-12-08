@@ -43,8 +43,8 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
             raise ProviderConfigManagerError("Unsupported built-in provider protocol.")
     elif protocol not in _ALLOWED_PROTOCOLS:
         raise ProviderConfigManagerError("Unsupported provider protocol.")
-    if not isinstance(models, list) or len(models) > 100:
-        raise ProviderConfigManagerError("models must be a list with at most 100 entries.")
+    if not isinstance(models, list) or len(models) > 500:
+        raise ProviderConfigManagerError("models must be a list with at most 500 entries.")
     if any(not isinstance(item, str) or not item.strip() or len(item) > 200 for item in models):
         raise ProviderConfigManagerError("Every model ID must be a non-empty string up to 200 characters.")
     if len(set(models)) != len(models):
