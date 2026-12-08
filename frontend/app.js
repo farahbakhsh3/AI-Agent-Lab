@@ -345,6 +345,7 @@ function resetManagedProviderForm(){
  $("managed-provider-id").disabled=false;
  $("managed-provider-timeout").value="60";
  $("managed-provider-api-key").value="";
+ $("managed-provider-new-model").value="";
  $("managed-provider-preset").value="";
  renderManagedModelOptions([]);
  $("provider-form-title").textContent="افزودن Provider";
@@ -395,6 +396,19 @@ function updateManagedDefaultModels(){
  const current=$("managed-provider-model").value;
  $("managed-provider-model").innerHTML=selected.map(id=>'<option value="'+esc(id)+'">'+esc(id)+'</option>').join("")||'<option value="">ابتدا مدل‌ها را انتخاب کن</option>';
  if(selected.includes(current))$("managed-provider-model").value=current;
+}
+function addManagedProviderModel(){
+ const id=$("managed-provider-new-model").value.trim();
+ if(!id)return notify("شناسه مدل را وارد کن.");
+ if(id.length>200)return notify("شناسه مدل بیش از حد طولانی است.");
+ const selected=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
+ const existing=[...document.querySelectorAll("[data-managed-model]")].map(x=>x.value);
+ if(existing.includes(id))return notify("این مدل قبلاً در فهرست وجود دارد.");
+ const models=existing.map(value=>({id:value,name:value}));
+ models.push({id,name:id});
+ selected.push(id);
+ renderManagedModelOptions(models,selected);
+ $("managed-provider-new-model").value="";
 }
 function applyProviderPreset(id){
  const preset=freeModelCatalog.find(p=>p.provider===id);if(!preset)return;
@@ -465,6 +479,7 @@ $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=
 $("memory-form").addEventListener("submit",saveMemory);
 $("provider-management-form").addEventListener("submit",saveManagedProvider);
 $("managed-provider-preset").addEventListener("change",e=>applyProviderPreset(e.target.value));
+$("add-managed-provider-model").addEventListener("click",addManagedProviderModel);
 $("reset-managed-provider").addEventListener("click",resetManagedProviderForm);
 $("refresh-managed-providers").addEventListener("click",()=>loadManagedProviders().catch(e=>notify(e.message)));
 $("refresh-git").addEventListener("click",()=>loadGitStatus().catch(e=>notify(e.message)));
