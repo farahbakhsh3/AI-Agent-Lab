@@ -79,7 +79,7 @@
    <div class="form-grid">
     <div><label for="managed-provider-id">شناسه یکتا</label><input id="managed-provider-id" required maxlength="64" pattern="[a-z][a-z0-9_-]{1,63}" placeholder="مثلاً deepseek"></div>
     <div><label for="managed-provider-name">نام نمایشی</label><input id="managed-provider-name" required maxlength="100" placeholder="مثلاً Cerebras"></div>
-    <div><label for="managed-provider-protocol">پروتکل</label><select id="managed-provider-protocol"><option value="openai_chat_completions">OpenAI Chat Completions</option><option value="gemini_native">Gemini Native (فقط Provider داخلی)</option></select></div>
+    <div><label for="managed-provider-protocol">پروتکل</label><select id="managed-provider-protocol"><option value="openai_chat_completions">OpenAI Chat Completions-compatible</option></select></div>
     <div><label for="managed-provider-url">Base URL</label><input id="managed-provider-url" type="url" maxlength="500" placeholder="https://api.example.com/v1"></div>
     <div class="full-width"><div class="form-actions"><button class="secondary-button" id="discover-managed-provider-models" type="button">دریافت مدل‌ها از API</button><span id="managed-provider-discovery-status" class="panel-description">ابتدا Base URL و در صورت نیاز کلید API را وارد کن.</span></div><label>مدل‌های ارائه‌شده توسط API (انتخاب با تیک)</label><div id="managed-provider-model-options" class="artifact-list"><div class="empty-state">هنوز مدلی دریافت نشده است.</div></div></div>
     <div class="full-width"><label for="managed-provider-api-key">کلید API</label><input id="managed-provider-api-key" type="password" maxlength="4096" autocomplete="new-password" placeholder="کلید API را وارد کن؛ در ویرایش خالی بماند تا کلید فعلی حفظ شود"></div>
