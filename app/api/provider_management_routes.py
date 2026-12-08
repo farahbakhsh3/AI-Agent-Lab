@@ -15,7 +15,7 @@ class ProviderDefinitionRequest(BaseModel):
     protocol: str = "openai_chat_completions"
     base_url: str = ""
     model: str = ""
-    models: list[str] = []
+    models: list[str] = Field(default_factory=list)
     timeout_seconds: float = Field(default=60, ge=1, le=300)
 
 
