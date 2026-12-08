@@ -17,13 +17,11 @@ class GeminiFreeProvider:
     def __init__(
         self,
         api_key: str | None = None,
-        model: str | None = None,
         timeout_seconds: float = 60.0,
         client: httpx.Client | None = None,
         allowed_models: list[str] | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
-        self.model = (model or "").strip()
         self.timeout_seconds = timeout_seconds
         self.client = client
         self.allowed_models = frozenset(allowed_models if allowed_models is not None else self.ALLOWED_MODELS)
