@@ -75,7 +75,7 @@ def _validate_definition(provider_id: str, definition: dict[str, Any]) -> dict[s
     elif base_url and not isinstance(base_url, str):
         raise ProviderConfigManagerError("base_url must be a string.")
 
-    clean = {key: value for key, value in definition.items() if key != 'api_key'}
+    clean = {key: value for key, value in definition.items() if key not in {'api_key', 'model'}}
     clean.update({
         "display_name": display_name.strip(),
         "enabled": enabled,
