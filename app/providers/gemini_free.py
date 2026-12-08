@@ -12,7 +12,7 @@ class GeminiFreeProvider:
     """
 
     BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
-    ALLOWED_MODELS = frozenset({"gemini-3.8-flash"})
+    ALLOWED_MODELS = frozenset({"gemini-3.8-flash", "gemini-3.1-flash-lite"})
 
     def __init__(
         self,
