@@ -1,5 +1,5 @@
 const API="/api/v1";
-let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,providerCatalog=[],selectedProvider="groq";
+let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,providerCatalog=[],selectedProvider="groq",freeModelCatalog=[];
 const $=id=>document.getElementById(id);
 
 async function apiRequest(url,options={}){
@@ -67,7 +67,7 @@ function showSection(name){
  if(name==="workflows"&&!activeWorkflowId){$("workflow-prompt").value="";$("workflow-response").value="";}
  if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
  if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}
- if(name==="providers")loadManagedProviders().catch(e=>notify(e.message));
+ if(name==="providers"){loadFreeModelCatalog().catch(e=>notify(e.message));loadManagedProviders().catch(e=>notify(e.message));}
 }
 
 /* Memory management */
@@ -338,17 +338,20 @@ async function submitWorkflowResponse(){
 }
 
 
-/* Provider configuration management (API credentials are handled separately). */
+/* Provider configuration and selectable model catalog. */
 function resetManagedProviderForm(){
  $("provider-management-form").reset();
  $("managed-provider-original-id").value="";
  $("managed-provider-id").disabled=false;
  $("managed-provider-timeout").value="60";
+ $("managed-provider-api-key").value="";
+ $("managed-provider-preset").value="";
+ renderManagedModelOptions([]);
  $("provider-form-title").textContent="افزودن Provider";
  $("save-managed-provider").textContent="ذخیره Provider";
 }
 function managedProviderPayload(){
- const models=$("managed-provider-models").value.split(",").map(x=>x.trim()).filter(Boolean);
+ const models=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
  return {
   display_name:$("managed-provider-name").value.trim(),
   enabled:$("managed-provider-original-id").value?$("managed-provider-enabled").value==="true":false,
@@ -356,7 +359,8 @@ function managedProviderPayload(){
   base_url:$("managed-provider-url").value.trim(),
   model:$("managed-provider-model").value.trim(),
   models,
-  timeout_seconds:Number($("managed-provider-timeout").value)
+  timeout_seconds:Number($("managed-provider-timeout").value),
+  api_key:$("managed-provider-api-key").value
  };
 }
 async function loadManagedProviders(){
@@ -366,7 +370,7 @@ async function loadManagedProviders(){
  $("managed-provider-list").innerHTML=providers.map(p=>`
   <article class="artifact-card">
    <div><strong>${esc(p.display_name||p.provider)}</strong><span class="artifact-status">${p.enabled?"فعال":"غیرفعال"} ${result.default_provider===p.provider?" · پیش‌فرض":""}</span></div>
-   <small>ID: ${esc(p.provider)} · Protocol: ${esc(p.protocol)} · Model: ${esc(p.model||"—")} · Models: ${(p.models||[]).length}</small>
+   <small>ID: ${esc(p.provider)} · Protocol: ${esc(p.protocol)} · Model: ${esc(p.model||"—")} · Models: ${(p.models||[]).length} · کلید: ${p.has_api_key?"ثبت‌شده":"ثبت‌نشده"}</small>
    <div class="artifact-actions">
     <button class="task-action" data-provider-edit="${esc(p.provider)}" type="button">ویرایش</button>
     <button class="secondary-button" data-provider-enabled="${esc(p.provider)}" data-enabled="${!p.enabled}" type="button">${p.enabled?"غیرفعال‌سازی":"فعال‌سازی"}</button>
@@ -374,6 +378,32 @@ async function loadManagedProviders(){
     ${!["groq","gemini"].includes(p.provider)?`<button class="danger-button" data-provider-delete="${esc(p.provider)}" type="button">حذف</button>`:""}
    </div>
   </article>`).join("");
+}
+async function loadFreeModelCatalog(){
+ const result=await apiRequest(API+"/provider-management/model-catalog");
+ freeModelCatalog=result.providers||[];
+ $("managed-provider-preset").innerHTML='<option value="">انتخاب الگو...</option>'+freeModelCatalog.map(p=>'<option value="'+esc(p.provider)+'">'+esc(p.display_name)+'</option>').join("");
+}
+function renderManagedModelOptions(models,selected=[]){
+ const box=$("managed-provider-model-options");
+ box.innerHTML=models.length?models.map(m=>'<label class="model-option"><input type="checkbox" data-managed-model value="'+esc(m.id)+'" '+(selected.includes(m.id)?"checked":"")+'><span>'+esc(m.name||m.id)+' <small>'+esc(m.id)+'</small></span></label>').join(""):'<div class="empty-state">مدلی برای انتخاب وجود ندارد.</div>';
+ box.querySelectorAll("[data-managed-model]").forEach(input=>input.addEventListener("change",updateManagedDefaultModels));
+ updateManagedDefaultModels();
+}
+function updateManagedDefaultModels(){
+ const selected=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
+ const current=$("managed-provider-model").value;
+ $("managed-provider-model").innerHTML=selected.map(id=>'<option value="'+esc(id)+'">'+esc(id)+'</option>').join("")||'<option value="">ابتدا مدل‌ها را انتخاب کن</option>';
+ if(selected.includes(current))$("managed-provider-model").value=current;
+}
+function applyProviderPreset(id){
+ const preset=freeModelCatalog.find(p=>p.provider===id);if(!preset)return;
+ $("managed-provider-id").value=preset.provider;
+ $("managed-provider-name").value=preset.display_name;
+ $("managed-provider-url").value=preset.base_url||"";
+ $("managed-provider-protocol").value="openai_chat_completions";
+ renderManagedModelOptions(preset.models,preset.models.map(m=>m.id));
+ if(preset.models.length)$("managed-provider-model").value=preset.models[0].id;
 }
 async function saveManagedProvider(e){
  e.preventDefault();const button=$("save-managed-provider");button.disabled=true;
@@ -397,7 +427,10 @@ async function editManagedProvider(id){
   $("managed-provider-original-id").value=id;$("managed-provider-enabled").value=String(!!p.enabled);$("managed-provider-id").value=id;$("managed-provider-id").disabled=true;
   $("managed-provider-name").value=p.display_name||id;$("managed-provider-protocol").value=p.protocol;
   $("managed-provider-url").value=p.base_url||"";$("managed-provider-model").value=p.model||"";
-  $("managed-provider-models").value=(p.models||[]).join(", ");$("managed-provider-timeout").value=p.timeout_seconds||60;
+  $("managed-provider-timeout").value=p.timeout_seconds||60;
+  $("managed-provider-api-key").value="";
+  renderManagedModelOptions((p.models||[]).map(id=>({id,name:id})),p.models||[]);
+  $("managed-provider-model").value=p.model||"";
   $("provider-form-title").textContent="ویرایش "+(p.display_name||id);$("save-managed-provider").textContent="ذخیره تغییرات";
   $("provider-management-form").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(err){notify(err.message);}
@@ -429,6 +462,7 @@ $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
 $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
 $("provider-management-form").addEventListener("submit",saveManagedProvider);
+$("managed-provider-preset").addEventListener("change",e=>applyProviderPreset(e.target.value));
 $("reset-managed-provider").addEventListener("click",resetManagedProviderForm);
 $("refresh-managed-providers").addEventListener("click",()=>loadManagedProviders().catch(e=>notify(e.message)));
 $("refresh-git").addEventListener("click",()=>loadGitStatus().catch(e=>notify(e.message)));
