@@ -12,6 +12,7 @@
   <button class="nav-item" data-section="tasks">☷ وظایف</button>
   <button class="nav-item" data-section="workflows">⇢ گردش‌کار چندایجنتی</button>
   <button class="nav-item" data-section="agents">◈ ایجنت‌ها</button>
+  <button class="nav-item" data-section="providers">☷ مدیریت Providerها</button>
   <button class="nav-item" data-section="memory">▤ حافظه</button>
   <button class="nav-item" data-section="code">⌘ کد و فایل‌ها</button>
   <button class="nav-item" data-section="backups">⟲ نسخه‌ها و Git</button>
@@ -68,6 +69,30 @@
 </section>
 <section id="tasks-section" class="section hidden"><div class="panel"><div class="panel-header"><h2>مدیریت وظایف</h2><button class="secondary-button" id="refresh-tasks" type="button">بروزرسانی</button></div><div id="all-tasks" class="task-list"></div></div></section>
 <section id="agents-section" class="section hidden"><div class="panel"><div class="panel-header"><h2>ایجنت‌های ثبت‌شده</h2></div><div id="agents-list" class="agents-grid"></div></div></section>
+
+
+<section id="providers-section" class="section hidden">
+ <div class="panel">
+  <div class="panel-header"><div><h2 id="provider-form-title">افزودن Provider</h2><p class="panel-description">تنظیمات اتصال و مدل‌ها. کلید API در این مرحله از فایل secrets.json مدیریت می‌شود؛ مدیریت امن کلید در مرحله 12F اضافه خواهد شد.</p></div></div>
+  <form id="provider-management-form">
+   <input type="hidden" id="managed-provider-original-id"><input type="hidden" id="managed-provider-enabled" value="false">
+   <div class="form-grid">
+    <div><label for="managed-provider-id">شناسه یکتا</label><input id="managed-provider-id" required maxlength="64" pattern="[a-z][a-z0-9_-]{1,63}" placeholder="مثلاً deepseek"></div>
+    <div><label for="managed-provider-name">نام نمایشی</label><input id="managed-provider-name" required maxlength="100" placeholder="مثلاً DeepSeek"></div>
+    <div><label for="managed-provider-protocol">پروتکل</label><select id="managed-provider-protocol"><option value="openai_chat_completions">OpenAI Chat Completions</option></select></div>
+    <div><label for="managed-provider-url">Base URL</label><input id="managed-provider-url" type="url" maxlength="500" placeholder="https://api.example.com/v1"></div>
+    <div><label for="managed-provider-model">مدل پیش‌فرض</label><input id="managed-provider-model" maxlength="200" required placeholder="model-id"></div>
+    <div><label for="managed-provider-models">شناسه مدل‌ها (با کاما جدا کن)</label><input id="managed-provider-models" maxlength="4000" required placeholder="model-a, model-b"></div>
+    <div><label for="managed-provider-timeout">مهلت درخواست (ثانیه)</label><input id="managed-provider-timeout" type="number" min="1" max="300" value="60" required></div>
+   </div>
+   <div class="form-actions"><button class="primary-button" id="save-managed-provider" type="submit">ذخیره Provider</button><button class="secondary-button" id="reset-managed-provider" type="button">پاک کردن فرم</button></div>
+  </form>
+ </div>
+ <div class="panel">
+  <div class="panel-header"><div><h2>Providerهای ثبت‌شده</h2><p class="panel-description">فعال‌سازی، انتخاب پیش‌فرض، ویرایش یا حذف Providerهای سفارشی</p></div><button class="secondary-button" id="refresh-managed-providers" type="button">بروزرسانی</button></div>
+  <div id="managed-provider-list" class="artifact-list"><div class="empty-state">در حال دریافت...</div></div>
+ </div>
+</section>
 
 <section id="code-section" class="section hidden">
  <div class="panel">
