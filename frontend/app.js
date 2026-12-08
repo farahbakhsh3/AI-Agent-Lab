@@ -453,8 +453,9 @@ $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
 $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
 $("provider-management-form").addEventListener("submit",saveManagedProvider);
-$("managed-provider-preset").addEventListener("change",e=>applyProviderPreset(e.target.value));
-$("add-managed-provider-model").addEventListener("click",addManagedProviderModel);
+$("discover-managed-provider-models").addEventListener("click",discoverManagedProviderModels);
+
+
 $("reset-managed-provider").addEventListener("click",resetManagedProviderForm);
 $("refresh-managed-providers").addEventListener("click",()=>loadManagedProviders().catch(e=>notify(e.message)));
 $("refresh-git").addEventListener("click",()=>loadGitStatus().catch(e=>notify(e.message)));
