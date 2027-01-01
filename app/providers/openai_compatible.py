@@ -20,7 +20,6 @@ class OpenAICompatibleProvider:
         provider_name: str,
         base_url: str,
         api_key: str,
-        model: str,
         allowed_models: list[str],
         timeout_seconds: float = 60.0,
         client: httpx.Client | None = None,
@@ -28,14 +27,9 @@ class OpenAICompatibleProvider:
         self.provider_name = provider_name
         self.base_url = self._validate_base_url(base_url)
         self.api_key = (api_key or "").strip()
-        self.model = model.strip()
         self.allowed_models = frozenset(item.strip() for item in allowed_models if isinstance(item, str) and item.strip())
         self.timeout_seconds = timeout_seconds
         self.client = client
-        if not self.allowed_models:
-            raise ValueError("At least one allowed model is required.")
-        if self.model not in self.allowed_models:
-            raise ValueError("The default model must be in the provider model allowlist.")
 
     @staticmethod
     def _validate_base_url(value: str) -> str:
@@ -69,7 +63,9 @@ class OpenAICompatibleProvider:
     def generate(self, prompt: str, model: str | None = None) -> dict[str, Any]:
         if not self.api_key:
             raise CloudProviderError(f"{self.provider_name} API key is not configured.", 503)
-        selected_model = (model or self.model).strip()
+        selected_model = (model or "").strip()
+        if not selected_model:
+            raise CloudProviderError("Select a model before sending the request.", 400)
         if selected_model not in self.allowed_models:
             raise CloudProviderError("The selected model is not in this provider's model allowlist.", 400)
         if not prompt or not prompt.strip():

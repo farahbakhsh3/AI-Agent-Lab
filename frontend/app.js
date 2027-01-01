@@ -1,5 +1,5 @@
 const API="/api/v1";
-let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,providerCatalog=[],selectedProvider="groq",freeModelCatalog=[];
+let agents=[],selectedTaskId=null,memoryItems=[],activeWorkflowId=null,providerCatalog=[],selectedProvider="groq";
 const $=id=>document.getElementById(id);
 
 async function apiRequest(url,options={}){
@@ -67,7 +67,7 @@ function showSection(name){
  if(name==="workflows"&&!activeWorkflowId){$("workflow-prompt").value="";$("workflow-response").value="";}
  if(name==="code"){loadCodeArtifacts().catch(e=>notify(e.message));loadExecutionCapabilities().catch(e=>notify(e.message));}
  if(name==="backups"){loadGitStatus().catch(e=>notify(e.message));loadBackups().catch(e=>notify(e.message));}
- if(name==="providers"){loadFreeModelCatalog().catch(e=>notify(e.message));loadManagedProviders().catch(e=>notify(e.message));}
+ if(name==="providers"){loadManagedProviders().catch(e=>notify(e.message));}
 }
 
 /* Memory management */
@@ -293,8 +293,8 @@ function renderProviderModels(){
  const provider=providerCatalog.find(p=>p.provider===selectedProvider);
  const modelSelect=$("provider-model");
  modelSelect.innerHTML=provider?provider.models.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join(""):"";
- if(provider&&provider.models.includes(provider.default_model))modelSelect.value=provider.default_model;
- $("run-workflow-provider").disabled=!provider||!provider.configured||!$("workflow-prompt").value;
+ 
+ $("run-workflow-provider").disabled=!provider||!provider.configured||!provider.models?.length||!$("provider-model").value||!$("workflow-prompt").value;
 }
 async function loadProviderCatalog(){
  try{
@@ -323,7 +323,7 @@ async function runWorkflowWithProvider(){
   $("workflow-response").value=result.response;
   notify("پاسخ از "+result.provider+" دریافت شد ("+result.model+"). پاسخ را بررسی و سپس ثبت کن.");
  }catch(err){notify(err.message);}
- finally{button.disabled=!prompt||!provider.configured;}
+ finally{button.disabled=!prompt||!provider.configured||!$("provider-model").value;}
 }
 async function submitWorkflowResponse(){
  if(!activeWorkflowId)return notify("ابتدا یک گردش‌کار بارگذاری کن.");
@@ -345,8 +345,8 @@ function resetManagedProviderForm(){
  $("managed-provider-id").disabled=false;
  $("managed-provider-timeout").value="60";
  $("managed-provider-api-key").value="";
- $("managed-provider-new-model").value="";
- $("managed-provider-preset").value="";
+
+
  renderManagedModelOptions([]);
  $("provider-form-title").textContent="افزودن Provider";
  $("save-managed-provider").textContent="ذخیره Provider";
@@ -358,7 +358,6 @@ function managedProviderPayload(){
   enabled:$("managed-provider-original-id").value?$("managed-provider-enabled").value==="true":false,
   protocol:$("managed-provider-protocol").value,
   base_url:$("managed-provider-url").value.trim(),
-  model:$("managed-provider-model").value.trim(),
   models,
   timeout_seconds:Number($("managed-provider-timeout").value),
   api_key:$("managed-provider-api-key").value
@@ -371,7 +370,7 @@ async function loadManagedProviders(){
  $("managed-provider-list").innerHTML=providers.map(p=>`
   <article class="artifact-card">
    <div><strong>${esc(p.display_name||p.provider)}</strong><span class="artifact-status">${p.enabled?"فعال":"غیرفعال"} ${result.default_provider===p.provider?" · پیش‌فرض":""}</span></div>
-   <small>ID: ${esc(p.provider)} · Protocol: ${esc(p.protocol)} · Model: ${esc(p.model||"—")} · Models: ${(p.models||[]).length} · کلید: ${p.has_api_key?"ثبت‌شده":"ثبت‌نشده"}</small>
+   <small>ID: ${esc(p.provider)} · Protocol: ${esc(p.protocol)} · Models: ${(p.models||[]).length} · کلید: ${p.has_api_key?"ثبت‌شده":"ثبت‌نشده"}</small>
    <div class="artifact-actions">
     <button class="task-action" data-provider-edit="${esc(p.provider)}" type="button">ویرایش</button>
     <button class="secondary-button" data-provider-enabled="${esc(p.provider)}" data-enabled="${!p.enabled}" type="button">${p.enabled?"غیرفعال‌سازی":"فعال‌سازی"}</button>
@@ -380,44 +379,22 @@ async function loadManagedProviders(){
    </div>
   </article>`).join("");
 }
-async function loadFreeModelCatalog(){
- const result=await apiRequest(API+"/provider-management/model-catalog");
- freeModelCatalog=result.providers||[];
- $("managed-provider-preset").innerHTML='<option value="">انتخاب الگو...</option>'+freeModelCatalog.map(p=>'<option value="'+esc(p.provider)+'">'+esc(p.display_name)+'</option>').join("");
-}
 function renderManagedModelOptions(models,selected=[]){
  const box=$("managed-provider-model-options");
- box.innerHTML=models.length?models.map(m=>'<label class="model-option"><input type="checkbox" data-managed-model value="'+esc(m.id)+'" '+(selected.includes(m.id)?"checked":"")+'><span>'+esc(m.name||m.id)+' <small>'+esc(m.id)+'</small></span></label>').join(""):'<div class="empty-state">مدلی برای انتخاب وجود ندارد.</div>';
- box.querySelectorAll("[data-managed-model]").forEach(input=>input.addEventListener("change",updateManagedDefaultModels));
- updateManagedDefaultModels();
+ box.innerHTML=models.length?models.map(id=>'<label class="model-option"><input type="checkbox" data-managed-model value="'+esc(id)+'" '+(selected.includes(id)?"checked":"")+'><span>'+esc(id)+'</span></label>').join(""):'<div class="empty-state">مدلی برای انتخاب وجود ندارد.</div>';
 }
-function updateManagedDefaultModels(){
- const selected=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
- const current=$("managed-provider-model").value;
- $("managed-provider-model").innerHTML=selected.map(id=>'<option value="'+esc(id)+'">'+esc(id)+'</option>').join("")||'<option value="">ابتدا مدل‌ها را انتخاب کن</option>';
- if(selected.includes(current))$("managed-provider-model").value=current;
-}
-function addManagedProviderModel(){
- const id=$("managed-provider-new-model").value.trim();
- if(!id)return notify("شناسه مدل را وارد کن.");
- if(id.length>200)return notify("شناسه مدل بیش از حد طولانی است.");
- const selected=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
- const existing=[...document.querySelectorAll("[data-managed-model]")].map(x=>x.value);
- if(existing.includes(id))return notify("این مدل قبلاً در فهرست وجود دارد.");
- const models=existing.map(value=>({id:value,name:value}));
- models.push({id,name:id});
- selected.push(id);
- renderManagedModelOptions(models,selected);
- $("managed-provider-new-model").value="";
-}
-function applyProviderPreset(id){
- const preset=freeModelCatalog.find(p=>p.provider===id);if(!preset)return;
- $("managed-provider-id").value=preset.provider;
- $("managed-provider-name").value=preset.display_name;
- $("managed-provider-url").value=preset.base_url||"";
- $("managed-provider-protocol").value="openai_chat_completions";
- renderManagedModelOptions(preset.models,preset.models.map(m=>m.id));
- if(preset.models.length)$("managed-provider-model").value=preset.models[0].id;
+async function discoverManagedProviderModels(){
+ const button=$("discover-managed-provider-models"),status=$("managed-provider-discovery-status");
+ const base_url=$("managed-provider-url").value.trim(),api_key=$("managed-provider-api-key").value;
+ if(!base_url)return notify("ابتدا Base URL را وارد کن.");
+ button.disabled=true;status.textContent="در حال دریافت فهرست مدل‌ها از API...";
+ try{
+  const result=await apiRequest(API+"/provider-management/discover-models",{method:"POST",body:JSON.stringify({base_url,api_key,provider_id:$("managed-provider-original-id").value||null,timeout_seconds:15})});
+  const previous=[...document.querySelectorAll("[data-managed-model]:checked")].map(x=>x.value);
+  const models=result.models||[];renderManagedModelOptions(models,previous.filter(x=>models.includes(x)));
+  status.textContent=models.length+" مدل از API دریافت شد. مدل‌های موردنیاز را انتخاب کن.";
+ }catch(err){status.textContent="دریافت مدل‌ها ناموفق بود.";notify(err.message);}
+ finally{button.disabled=false;}
 }
 async function saveManagedProvider(e){
  e.preventDefault();const button=$("save-managed-provider");button.disabled=true;
@@ -440,13 +417,11 @@ async function editManagedProvider(id){
   const p=(result.providers||[]).find(x=>x.provider===id);if(!p)return;
   $("managed-provider-original-id").value=id;$("managed-provider-enabled").value=String(!!p.enabled);$("managed-provider-id").value=id;$("managed-provider-id").disabled=true;
   $("managed-provider-name").value=p.display_name||id;$("managed-provider-protocol").value=p.protocol;
-  $("managed-provider-url").value=p.base_url||"";$("managed-provider-model").value=p.model||"";
+  $("managed-provider-url").value=p.base_url||(id==="groq"?"https://api.groq.com/openai/v1":"");
   $("managed-provider-timeout").value=p.timeout_seconds||60;
   $("managed-provider-api-key").value="";
   const configuredModels=p.models||[];
-  const availableModels=configuredModels.length?configuredModels:(providerCatalog.find(x=>x.provider===id)?.models||[]);
-  renderManagedModelOptions(availableModels.map(item=>typeof item==="string"?{id:item,name:item}:item),availableModels.map(item=>typeof item==="string"?item:item.id));
-  $("managed-provider-model").value=p.model||"";
+  renderManagedModelOptions(configuredModels,configuredModels);
   $("provider-form-title").textContent="ویرایش "+(p.display_name||id);$("save-managed-provider").textContent="ذخیره تغییرات";
   $("provider-management-form").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(err){notify(err.message);}
@@ -478,8 +453,9 @@ $("import-task-artifacts").addEventListener("click",importTaskArtifacts);
 $("refresh-artifacts").addEventListener("click",()=>loadCodeArtifacts().then(()=>notify("فهرست بروزرسانی شد.")).catch(e=>notify(e.message)));
 $("memory-form").addEventListener("submit",saveMemory);
 $("provider-management-form").addEventListener("submit",saveManagedProvider);
-$("managed-provider-preset").addEventListener("change",e=>applyProviderPreset(e.target.value));
-$("add-managed-provider-model").addEventListener("click",addManagedProviderModel);
+$("discover-managed-provider-models").addEventListener("click",discoverManagedProviderModels);
+
+
 $("reset-managed-provider").addEventListener("click",resetManagedProviderForm);
 $("refresh-managed-providers").addEventListener("click",()=>loadManagedProviders().catch(e=>notify(e.message)));
 $("refresh-git").addEventListener("click",()=>loadGitStatus().catch(e=>notify(e.message)));

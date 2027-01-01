@@ -12,8 +12,8 @@ SECRETS_FILE = CONFIG_DIR / "secrets.json"
 DEFAULT_PROVIDER_CONFIG: dict[str, Any] = {
     "default_provider": "groq",
     "providers": {
-        "groq": {"enabled": False, "model": "openai/gpt-oss-20b", "timeout_seconds": 60},
-        "gemini": {"enabled": False, "model": "gemini-3.8-flash", "timeout_seconds": 60},
+        "groq": {"enabled": False, "models": [], "timeout_seconds": 60},
+        "gemini": {"enabled": False, "models": [], "timeout_seconds": 60},
     },
 }
 
@@ -59,15 +59,11 @@ def get_provider_configuration(provider_name: str) -> dict[str, Any]:
         raise ProviderConfigurationError(f"The {provider_name} configuration must be a JSON object.")
 
     api_key = provider_secrets.get("api_key", "")
-    model_default = "openai/gpt-oss-20b" if provider_name == "groq" else "gemini-3.8-flash"
-    model = provider_settings.get("model", model_default)
     timeout_seconds = provider_settings.get("timeout_seconds", 60)
     enabled = provider_settings.get("enabled", False)
 
     if not isinstance(api_key, str):
         raise ProviderConfigurationError(f"{provider_name} api_key must be a string.")
-    if not isinstance(model, str) or not model.strip():
-        raise ProviderConfigurationError(f"{provider_name} model must be a non-empty string.")
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
         raise ProviderConfigurationError(f"{provider_name} timeout_seconds must be a number.")
     if timeout_seconds <= 0 or timeout_seconds > 300:
@@ -79,7 +75,6 @@ def get_provider_configuration(provider_name: str) -> dict[str, Any]:
         "provider": provider_name,
         "enabled": enabled,
         "api_key": api_key.strip(),
-        "model": model.strip(),
         "timeout_seconds": float(timeout_seconds),
     }
 

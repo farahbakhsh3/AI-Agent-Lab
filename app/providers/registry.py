@@ -31,29 +31,26 @@ class ProviderRegistry:
             raise ProviderRegistryError(f"Invalid provider definition: {name}")
         enabled = definition.get("enabled", False)
         protocol = definition.get("protocol", "openai_chat_completions" if name == "groq" else "gemini_native" if name == "gemini" else "")
-        model = definition.get("model", "")
         timeout = definition.get("timeout_seconds", 60)
         api_key = secret.get("api_key", "")
-        if not isinstance(enabled, bool) or not isinstance(model, str) or not isinstance(api_key, str):
+        if not isinstance(enabled, bool) or not isinstance(api_key, str):
             raise ProviderRegistryError(f"Invalid provider fields: {name}")
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 300:
             raise ProviderRegistryError(f"Invalid timeout for provider: {name}")
         if protocol == "groq_native":
             raise ProviderRegistryError("Unsupported protocol identifier.")
         if name == "groq" and protocol == "openai_chat_completions":
-            adapter = GroqFreeProvider(api_key=api_key, model=model or "openai/gpt-oss-20b", timeout_seconds=timeout)
-            available = adapter.available_models()
-            configured_models = definition.get("models")
-            models = [item for item in available if item in configured_models] if isinstance(configured_models, list) and configured_models else available
-            if model and model not in models:
-                raise ProviderRegistryError(f"Default model is not enabled for provider: {name}")
+            configured_models = definition.get("models", [])
+            if not isinstance(configured_models, list) or not all(isinstance(item, str) for item in configured_models):
+                raise ProviderRegistryError(f"Invalid model selection for provider: {name}")
+            models = [item for item in GroqFreeProvider.available_models() if item in configured_models]
+            adapter = GroqFreeProvider(api_key=api_key, timeout_seconds=timeout, allowed_models=models)
         elif name == "gemini" and protocol == "gemini_native":
-            adapter = GeminiFreeProvider(api_key=api_key, model=model or "gemini-3.8-flash", timeout_seconds=timeout)
-            available = adapter.available_models()
-            configured_models = definition.get("models")
-            models = [item for item in available if item in configured_models] if isinstance(configured_models, list) and configured_models else available
-            if model and model not in models:
-                raise ProviderRegistryError(f"Default model is not enabled for provider: {name}")
+            configured_models = definition.get("models", [])
+            if not isinstance(configured_models, list) or not all(isinstance(item, str) for item in configured_models):
+                raise ProviderRegistryError(f"Invalid model selection for provider: {name}")
+            models = [item for item in GeminiFreeProvider.available_models() if item in configured_models]
+            adapter = GeminiFreeProvider(api_key=api_key, timeout_seconds=timeout, allowed_models=models)
         elif protocol == "openai_chat_completions":
             base_url = definition.get("base_url", "")
             models = definition.get("models", [])
@@ -62,7 +59,7 @@ class ProviderRegistry:
             try:
                 adapter = OpenAICompatibleProvider(
                     provider_name=name, base_url=base_url, api_key=api_key,
-                    model=model, allowed_models=models, timeout_seconds=timeout,
+                    allowed_models=models, timeout_seconds=timeout,
                 )
             except ValueError as exc:
                 raise ProviderRegistryError(f"Invalid provider definition for {name}: {exc}") from exc
@@ -71,7 +68,7 @@ class ProviderRegistry:
             raise ProviderRegistryError(f"Unsupported provider protocol for {name}: {protocol}")
         return {
             "provider": name, "display_name": definition.get("display_name", name), "enabled": enabled, "configured": enabled and adapter.is_configured(),
-            "protocol": protocol, "models": models, "default_model": adapter.model,
+            "protocol": protocol, "models": models,
             "adapter": adapter,
         }
 
